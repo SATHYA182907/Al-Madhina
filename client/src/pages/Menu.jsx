@@ -6,6 +6,8 @@ import { Icon } from '../components/icons.jsx';
 import { Modal, Spinner, Veg, useAction } from '../components/ui.jsx';
 import { stationName } from './Kitchen.jsx';
 import { rs } from '../util.js';
+import { motion } from 'motion/react';
+import { Skeleton, spring } from '../components/motion.jsx';
 
 const STATIONS = ['mandi', 'grill', 'chinese', 'shawarma', 'indian', 'bar', 'kitchen'];
 
@@ -16,7 +18,7 @@ export default function Menu() {
   const [edit, setEdit] = useState(null);
   const [editCat, setEditCat] = useState(null);
   const [run] = useAction();
-  if (!menu) return <><Top title="Menu" /><Spinner /></>;
+  if (!menu) return <><Top title="Menu" /><div className="content"><Skeleton rows={6} height={44} /></div></>;
 
   const c = cat ?? menu.categories[0]?.id;
   const s = q.trim().toLowerCase();
@@ -32,7 +34,7 @@ export default function Menu() {
       <div className="rp">
         <nav className="card rp-list">
           {menu.categories.map(x => <button key={x.id} className={c === x.id && !s ? 'on' : ''} onClick={() => { setCat(x.id); setQ(''); }} style={!x.active ? { opacity: .5 } : null}>
-            {x.name} <span className="muted" style={{ fontWeight: 500 }}>· {menu.items.filter(i => i.category_id === x.id).length}</span></button>)}
+            {c === x.id && !s && <motion.span layoutId="menu-active" className="pill" transition={spring} />}{x.name} <span className="muted" style={{ fontWeight: 500 }}>· {menu.items.filter(i => i.category_id === x.id).length}</span></button>)}
         </nav>
         <div>
           <div className="row wrap" style={{ marginBottom: 12 }}>
@@ -43,15 +45,15 @@ export default function Menu() {
           <div className="card tscroll">
             <table className="t">
               <thead><tr><th>Dish</th><th>Code</th>{s && <th>Category</th>}<th className="r">Price</th><th>In stock</th><th>Shown</th><th /></tr></thead>
-              <tbody>{items.map(i => (
-                <tr key={i.id} style={!i.active ? { opacity: .5 } : null}>
+              <tbody key={s ? 'q' : c}>{items.map((i, n) => (
+                <motion.tr key={i.id} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min(n, 15) * .025 }} style={!i.active ? { opacity: .5 } : null}>
                   <td><div className="row" style={{ gap: 8 }}><Veg veg={i.is_veg} /><div><b>{i.name}</b>{i.description && <div className="muted" style={{ fontSize: 12 }}>{i.description}</div>}</div></div></td>
                   <td>{i.code}</td>{s && <td>{catName(i.category_id)}</td>}
                   <td className="r"><b>{rs(i.price)}</b></td>
                   <td><Toggle on={!!i.available} onChange={v => run(async () => { await patch(`/items/${i.id}/available`, { available: v }); reload(); })} /></td>
                   <td>{i.active ? <span className="badge b-green">On menu</span> : <span className="badge b-gray">Hidden</span>}</td>
                   <td className="r"><button className="btn sm" onClick={() => setEdit(i)}><Icon name="edit" />Edit</button></td>
-                </tr>))}</tbody>
+                </motion.tr>))}</tbody>
             </table>
             {!items.length && <div className="empty">No dishes here yet</div>}
           </div>

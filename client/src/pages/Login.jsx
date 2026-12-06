@@ -3,6 +3,8 @@ import { get, post } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { Icon } from '../components/icons.jsx';
 import { initials } from '../util.js';
+import { AnimatePresence, motion } from 'motion/react';
+import { Stagger, itemV } from '../components/motion.jsx';
 import './login.css';
 
 export default function Login() {
@@ -39,34 +41,37 @@ export default function Login() {
   return (
     <div className="login">
       <div className="lg-brand">
-        <img src="/logo-full.png" alt="Al Madina, Mandi & Grill Expert" />
+        <span className="lg-orb o1" /><span className="lg-orb o2" /><span className="lg-orb o3" />
+        <motion.img src="/logo-full-light.png" alt="Al Madina, Mandi & Grill Expert"
+          initial={{ opacity: 0, scale: .85, filter: 'blur(8px)' }} animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }} transition={{ duration: .9, ease: [.22, 1, .36, 1] }} />
+        <motion.p className="lg-tl" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .6, duration: .6 }}>Point of sale · Tables · Kitchen · Reports</motion.p>
       </div>
-      <div className="lg-panel">
-        {!sel ? <>
+      <div className="lg-panel"><AnimatePresence mode="wait">
+        {!sel ? <motion.div key="pick" initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: .3 }}>
           <h1>Who's working?</h1>
           <p className="muted">Tap your name to log in</p>
           {err && <p className="err" style={{ marginTop: 12 }}>{err}</p>}
-          <div className="lg-staff">
-            {(staff || []).map(u => (
-              <button key={u.id} onClick={() => { setSel(u); setPin(''); setErr(''); }}>
+          {staff && <Stagger className="lg-staff">
+            {staff.map(u => (
+              <motion.button variants={itemV} whileHover={{ y: -4 }} whileTap={{ scale: .96 }} key={u.id} onClick={() => { setSel(u); setPin(''); setErr(''); }}>
                 <span className="av">{initials(u.name)}</span><b>{u.name}</b><small>{u.role}</small>
-              </button>
+              </motion.button>
             ))}
-          </div>
-        </> : <>
+          </Stagger>}
+        </motion.div> : <motion.div key="pin" initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={{ duration: .3 }}>
           <button className="btn sm ghost" onClick={() => { setSel(null); setPin(''); }}><Icon name="back" />Change user</button>
           <div className="lg-who"><span className="av">{initials(sel.name)}</span><div><b>{sel.name}</b><small>{sel.role}</small></div></div>
           <p className="muted">Enter your PIN</p>
-          <div className={'lg-dots' + (err ? ' shake' : '')}>{[0, 1, 2, 3, 4, 5].map(i => <i key={i} className={i < pin.length ? 'on' : ''} />)}</div>
+          <div className={'lg-dots' + (err ? ' shake' : '')}>{[0, 1, 2, 3, 4, 5].map(i => <motion.i key={i} className={i < pin.length ? 'on' : ''} animate={i < pin.length ? { scale: [1, 1.35, 1] } : { scale: 1 }} transition={{ duration: .25 }} />)}</div>
           <p className="err lg-err">{err || ' '}</p>
           <div className="lg-pad">
-            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(d => <button key={d} onClick={() => press(d)}>{d}</button>)}
-            <button onClick={() => setPin(p => p.slice(0, -1))} aria-label="Delete">⌫</button>
-            <button onClick={() => press('0')}>0</button>
-            <button className="go" disabled={pin.length < 4 || busy} onClick={() => submit()} aria-label="Log in"><Icon name="check" size={24} /></button>
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(d => <motion.button whileTap={{ scale: .9 }} key={d} onClick={() => press(d)}>{d}</motion.button>)}
+            <motion.button whileTap={{ scale: .9 }} onClick={() => setPin(p => p.slice(0, -1))} aria-label="Delete">⌫</motion.button>
+            <motion.button whileTap={{ scale: .9 }} onClick={() => press('0')}>0</motion.button>
+            <motion.button whileTap={{ scale: .9 }} className="go" disabled={pin.length < 4 || busy} onClick={() => submit()} aria-label="Log in"><Icon name="check" size={24} /></motion.button>
           </div>
-        </>}
-      </div>
+        </motion.div>}
+      </AnimatePresence></div>
     </div>
   );
 }

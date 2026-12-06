@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { MotionConfig } from 'motion/react';
 import './styles.css';
 import { AuthProvider, useAuth } from './auth.jsx';
 import { ToastProvider } from './components/ui.jsx';
@@ -44,8 +45,10 @@ function AppRoutes() {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <BrowserRouter>
-      <ToastProvider><AuthProvider><AppRoutes /></AuthProvider></ToastProvider>
-    </BrowserRouter>
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        <ToastProvider><AuthProvider><AppRoutes /></AuthProvider></ToastProvider>
+      </BrowserRouter>
+    </MotionConfig>
   </StrictMode>
 );

@@ -6,6 +6,8 @@ import { useData, useSettings } from '../data.js';
 import { Top } from '../components/Layout.jsx';
 import { Icon } from '../components/icons.jsx';
 import { Confirm, Modal, Prompt, Spinner, Veg, useAction, useToast } from '../components/ui.jsx';
+import { AnimatePresence, motion } from 'motion/react';
+import { AnimatedNumber, Pop, Seg, Skeleton, Stagger, itemV, spring } from '../components/motion.jsx';
 import SettleModal from '../components/Settle.jsx';
 import { printBill, printKot } from '../components/print.js';
 import { clock, rs, since } from '../util.js';
@@ -70,7 +72,7 @@ export default function Order() {
   }, [order]);
 
   if (err) return <><Top title="Table" back={() => nav('/tables')} /><div className="content"><p className="err">{err.message}</p></div></>;
-  if (!data || !menu) return <Spinner />;
+  if (!data || !menu) return <div className="content"><Skeleton rows={3} cols={4} height={116} /></div>;
 
   const unsent = order ? order.items.filter(l => !l.kot_id && !l.void) : [];
   const count = order ? order.items.filter(l => !l.void).reduce((s, l) => s + l.qty, 0) : 0;
@@ -106,73 +108,71 @@ export default function Order() {
     <div className="op">
       {/* categories */}
       <nav className="op-cats">
-        {cats.map(c => <button key={c.id} className={(cat ?? cats[0]?.id) === c.id && !q ? 'on' : ''} onClick={() => { setCat(c.id); setQ(''); }}>
-          {c.name}<em>{menu.items.filter(i => i.category_id === c.id).length}</em></button>)}
+        {cats.map(c => { const on = (cat ?? cats[0]?.id) === c.id && !q; return <button key={c.id} className={on ? 'on' : ''} onClick={() => { setCat(c.id); setQ(''); }}>
+          {on && <motion.span layoutId="cat-active" className="cat-pill" transition={spring} />}
+          {c.name}<em>{menu.items.filter(i => i.category_id === c.id).length}</em></button>; })}
       </nav>
       {/* items */}
       <div className="op-items">
         <div className="row op-head">
           <div className="search grow"><Icon name="search" /><input placeholder="Search dish or short code (e.g. CMH)" value={q} onChange={e => setQ(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter' && items.length === 1) { add(items[0]); setQ(''); } }} /></div>
-          {!isParcelTable && <div className="tabs" title="Mark new items as parcel (takeaway) on a dine-in table">
-            <button className={!parcelMode ? 'on' : ''} onClick={() => setParcelMode(false)}>Dine-in</button>
-            <button className={parcelMode ? 'on' : ''} onClick={() => setParcelMode(true)}>Parcel</button></div>}
+          {!isParcelTable && <Seg id="dinein" value={parcelMode} onChange={setParcelMode} options={[[false, 'Dine-in'], [true, 'Parcel']]} />}
         </div>
-        <div className="op-grid">
-          {items.map(i => (
-            <button key={i.id} className={'it' + (qtyOf[i.id] ? ' in' : '') + (!i.available ? ' out' : '')} disabled={!i.available} onClick={() => add(i)}>
-              {qtyOf[i.id] ? <span className="q">{qtyOf[i.id]}</span> : null}
-              <div className="row" style={{ gap: 6 }}><Veg veg={i.is_veg} />{i.code && <span className="code">{i.code}</span>}{!i.available && <span className="badge b-red">Out of stock</span>}</div>
-              <div className="nm">{i.name}</div>
-              {i.description && <div className="ds">{i.description}</div>}
-              <div className="pr">{rs(i.price)}<span className="add"><Icon name="plus" size={16} /></span></div>
-            </button>
-          ))}
+        <Stagger key={q ? 'search' : (cat ?? 'first')} className="op-grid">
+          {items.map(i => <ItemTile key={i.id} i={i} qty={qtyOf[i.id]} onAdd={() => add(i)} />)}
           {!items.length && <div className="empty">No dishes found</div>}
-        </div>
+        </Stagger>
       </div>
       {/* bill */}
       <section className={'op-bill' + (showBill ? ' open' : '')}>
         <div className="bh">
           <div className="row show-m" style={{ marginBottom: 10 }}><button className="btn sm" onClick={() => setShowBill(false)}><Icon name="back" />Menu</button><b className="grow">{title}</b></div>
           <div className="subt">
-            {orders.map(o => <button key={o.id} className={o.id === order?.id ? 'on' : ''} onClick={() => setActiveId(o.id)}>
-              {table.name}{orders.length > 1 || o.sub_label !== 'A' ? '-' + o.sub_label : ''}<small>{rs(o.total)}</small>{o.status === 'billed' && <i className="bp" title="Bill printed" />}</button>)}
+            {orders.map(o => <motion.button layout key={o.id} className={o.id === order?.id ? 'on' : ''} onClick={() => setActiveId(o.id)} initial={{ opacity: 0, scale: .9 }} animate={{ opacity: 1, scale: 1 }}>
+              {o.id === order?.id && <motion.span layoutId="subt-active" className="subt-pill" transition={spring} />}
+              {table.name}{orders.length > 1 || o.sub_label !== 'A' ? '-' + o.sub_label : ''}<small>{rs(o.total)}</small>{o.status === 'billed' && <i className="bp" title="Bill printed" />}</motion.button>)}
             {order && count > 0 && <button className="add" title="Split: start a separate bill on this table" onClick={split}><Icon name="split" size={16} /></button>}
           </div>
         </div>
         <div className="lines">
-          {!order || !order.items.length ? <div className="empty">Tap dishes on the left to add them.<br />They stay here until you send them to the kitchen.</div> : <>
+          {!order || !order.items.length ? <motion.div className="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><EmptyPlate />Tap dishes on the left to add them.<br />They stay here until you send them to the kitchen.</motion.div> : <AnimatePresence initial={false}>
             {order.kots.map(k => {
               const ls = order.items.filter(l => l.kot_id === k.id);
               return (
-                <div key={k.id}>
+                <motion.div key={k.id} layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .35 }}>
                   <div className="kh"><span>KOT #{k.kot_no} · {clock(k.created_at)}</span>
                     <span className={'badge ' + (k.status === 'ready' ? 'b-green' : k.status === 'served' ? 'b-gray' : 'b-amber')}>{k.status === 'new' ? 'Sent' : k.status === 'preparing' ? 'Cooking' : k.status === 'ready' ? 'Ready' : 'Served'}</span></div>
                   {ls.map(l => <Line key={l.id} l={l} canVoid={can('void')} onVoid={() => setModal({ void: l })} />)}
-                </div>
+                </motion.div>
               );
             })}
-            {unsent.length > 0 && <>
+            {unsent.length > 0 && <motion.div key="new" layout exit={{ opacity: 0, y: -16, transition: { duration: .25 } }}>
               <div className="kh"><span>New items</span><span className="badge b-red">Not sent</span></div>
-              {unsent.map(l => <Line key={l.id} l={l} editable
-                onQty={qty => run(async () => replace(await patch(`/lines/${l.id}`, { qty })))}
-                onNote={() => setModal({ note: l })} />)}
-            </>}
-          </>}
+              <AnimatePresence initial={false}>
+                {unsent.map(l => <Line key={l.id} l={l} editable
+                  onQty={qty => run(async () => replace(await patch(`/lines/${l.id}`, { qty })))}
+                  onNote={() => setModal({ note: l })} />)}
+              </AnimatePresence>
+            </motion.div>}
+          </AnimatePresence>}
         </div>
         {order && <div className="tot">
           <div className="tr"><span>Subtotal ({count} items)</span><span>{rs(order.subtotal)}</span></div>
           {can('settle') ? <div className="tr"><button className="link" onClick={() => setModal('discount')}>{order.discount ? `Discount${order.discount_type === 'percent' ? ` ${order.discount_value}%` : ''}` : '+ Add discount'}</button><span>− {rs(order.discount)}</span></div>
             : order.discount > 0 && <div className="tr"><span>Discount</span><span>− {rs(order.discount)}</span></div>}
           {Number(settings?.gst_rate) > 0 && <div className="tr"><span>GST {settings.gst_rate}%{settings.gst_inclusive === '1' ? ' (included)' : ''}</span><span>{rs(order.tax)}</span></div>}
-          <div className="tr g"><span>Total</span><span>{rs(order.total)}</span></div>
+          <div className="tr g"><span>Total</span><span>₹<AnimatedNumber value={order.total} duration={.5} /></span></div>
         </div>}
         {order && <div className="act">
-          {unsent.length > 0 && <button className="btn dark lg" disabled={busy} onClick={sendKot}><Icon name="send" />Send to kitchen ({unsent.reduce((s, l) => s + l.qty, 0)})</button>}
+          <AnimatePresence initial={false}>
+            {unsent.length > 0 && <motion.button key="kot" className="btn dark lg send" disabled={busy} onClick={sendKot}
+              initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 48 }} exit={{ opacity: 0, height: 0, marginTop: -8 }} transition={{ duration: .25 }}>
+              <Icon name="send" /><span>Send to kitchen (<Pop k={unsent.reduce((s, l) => s + l.qty, 0)}>{unsent.reduce((s, l) => s + l.qty, 0)}</Pop>)</span></motion.button>}
+          </AnimatePresence>
           {can('settle') && count > 0 && <div className="row">
             <button className="btn lg grow" disabled={busy} onClick={doBill}><Icon name="print" />{order.status === 'billed' ? 'Reprint bill' : 'Print bill'}</button>
-            <button className="btn pri lg grow" disabled={busy} onClick={() => setModal('settle')}>Settle {rs(order.total)}</button>
+            <button className="btn pri lg grow" disabled={busy} onClick={() => setModal('settle')}><span>Settle ₹<AnimatedNumber value={order.total} duration={.5} /></span></button>
           </div>}
           <div className="row more">
             <button className="btn sm ghost show-m" onClick={() => setModal('info')}><Icon name="user" />Guests</button>
@@ -184,10 +184,11 @@ export default function Order() {
         </div>}
       </section>
       {/* mobile bottom bar */}
-      {!showBill && <button className="op-mbar show-m" onClick={() => setShowBill(true)}>
-        <div><small>{count} items{unsent.length ? ` · ${unsent.length} not sent` : ''}</small><b>{rs(order?.total || 0)}</b></div>
+      <AnimatePresence>{!showBill && count > 0 && <motion.button className="op-mbar show-m" onClick={() => setShowBill(true)}
+        initial={{ y: 90, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 90, opacity: 0 }} transition={spring}>
+        <div><small>{count} items{unsent.length ? ` · ${unsent.length} not sent` : ''}</small><b>₹<AnimatedNumber value={order?.total || 0} duration={.5} /></b></div>
         <span>View order ›</span>
-      </button>}
+      </motion.button>}</AnimatePresence>
     </div>
 
     {modal === 'settle' && <SettleModal order={order} settings={settings} onClose={() => setModal(null)} onDone={o => { setModal(null); afterClose(o); }} />}
@@ -209,17 +210,51 @@ export default function Order() {
   </>;
 }
 
+function ItemTile({ i, qty, onAdd }) {
+  const [bursts, setBursts] = useState([]);
+  const tap = () => {
+    const id = Math.random();
+    setBursts(b => [...b, id]);
+    setTimeout(() => setBursts(b => b.filter(x => x !== id)), 700);
+    onAdd();
+  };
+  return (
+    <motion.button variants={itemV} whileHover={i.available ? { y: -3 } : undefined} whileTap={i.available ? { scale: .94 } : undefined}
+      className={'it' + (qty ? ' in' : '') + (!i.available ? ' out' : '')} disabled={!i.available} onClick={tap}>
+      <AnimatePresence>{qty ? <motion.span className="q" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: 'spring', stiffness: 600, damping: 20 }}><Pop k={qty}>{qty}</Pop></motion.span> : null}</AnimatePresence>
+      <div className="row" style={{ gap: 6 }}><Veg veg={i.is_veg} />{i.code && <span className="code">{i.code}</span>}{!i.available && <span className="badge b-red">Out of stock</span>}</div>
+      <div className="nm">{i.name}</div>
+      {i.description && <div className="ds">{i.description}</div>}
+      <div className="pr">{rs(i.price)}<span className="add"><Icon name="plus" size={16} /></span></div>
+      <AnimatePresence>{bursts.map(b => <motion.span key={b} className="burst" initial={{ opacity: 1, y: 0, scale: .8 }} animate={{ opacity: 0, y: -46, scale: 1.2 }} exit={{ opacity: 0 }} transition={{ duration: .65, ease: 'easeOut' }}>+1</motion.span>)}</AnimatePresence>
+      <AnimatePresence>{bursts.slice(-1).map(b => <motion.span key={'r' + b} className="ripple" initial={{ opacity: .45, scale: 0 }} animate={{ opacity: 0, scale: 2.4 }} transition={{ duration: .6 }} />)}</AnimatePresence>
+    </motion.button>
+  );
+}
+
+function EmptyPlate() {
+  return (
+    <svg className="plate" viewBox="0 0 120 90" aria-hidden="true">
+      <ellipse cx="60" cy="70" rx="46" ry="10" />
+      <path d="M18 66a42 42 0 0 1 84 0" />
+      <path className="steam s1" d="M48 30c-6-8 6-12 0-20" /><path className="steam s2" d="M60 28c-6-8 6-12 0-20" /><path className="steam s3" d="M72 30c-6-8 6-12 0-20" />
+    </svg>
+  );
+}
+
 function Line({ l, editable, onQty, onNote, canVoid, onVoid }) {
   return (
-    <div className={'ln' + (editable ? ' new' : '') + (l.void ? ' void' : '')}>
+    <motion.div layout="position" className={'ln' + (editable ? ' new' : '') + (l.void ? ' void' : '')}
+      initial={{ opacity: 0, x: 28, height: 0 }} animate={{ opacity: 1, x: 0, height: 'auto' }} exit={{ opacity: 0, x: -28, height: 0, paddingTop: 0, paddingBottom: 0 }}
+      transition={{ duration: .28, ease: [.22, 1, .36, 1] }}>
       <div className="n">{l.name}{l.is_parcel ? <span className="badge b-amber" style={{ marginLeft: 6 }}>Parcel</span> : null}
         {(l.note || editable) && <small onClick={editable ? onNote : undefined} className={editable ? 'clickable' : ''}>{l.note ? `» ${l.note}` : '+ note'}</small>}
         {l.void ? <small>Void: {l.void_reason}</small> : null}</div>
-      {editable ? <div className="qty"><button onClick={() => onQty(l.qty - 1)} aria-label="Less"><Icon name="minus" size={14} /></button><b>{l.qty}</b><button onClick={() => onQty(l.qty + 1)} aria-label="More"><Icon name="plus" size={14} /></button></div>
+      {editable ? <div className="qty"><motion.button whileTap={{ scale: .8 }} onClick={() => onQty(l.qty - 1)} aria-label="Less"><Icon name="minus" size={14} /></motion.button><b><Pop k={l.qty}>{l.qty}</Pop></b><motion.button whileTap={{ scale: .8 }} onClick={() => onQty(l.qty + 1)} aria-label="More"><Icon name="plus" size={14} /></motion.button></div>
         : <span className="x">×{l.qty}</span>}
       <span className="a">{rs(l.price * l.qty)}</span>
       {!editable && !l.void && canVoid && <button className="vd" title="Void" onClick={onVoid}><Icon name="x" size={14} /></button>}
-    </div>
+    </motion.div>
   );
 }
 

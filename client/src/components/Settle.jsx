@@ -1,19 +1,27 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { post } from '../api.js';
 import { Modal, useAction } from './ui.jsx';
 import { Icon } from './icons.jsx';
 import { printBill } from './print.js';
 import { rs, billNo, tableLabel } from '../util.js';
+import { motion } from 'motion/react';
+import { SuccessCheck } from './motion.jsx';
 
 const MODES = [['cash', 'Cash'], ['upi', 'UPI'], ['card', 'Card'], ['split', 'Split']];
 
-export default function SettleModal({ order, settings, onClose, onDone }) {
+export default function SettleModal({ order: liveOrder, settings, onClose, onDone }) {
+  // Keep the order as it was when the dialog opened: after payment the table refreshes and the live order goes away
+  // while the success animation is still showing.
+  const [order] = useState(liveOrder);
   const total = order.total;
   const [mode, setMode] = useState('cash');
   const [cash, setCash] = useState('');
   const [split, setSplit] = useState({ cash: '', upi: '', card: '' });
   const [print, setPrint] = useState(true);
   const [run, busy] = useAction();
+  const [done, setDone] = useState(null);
+  const fired = useRef(false);
+  const finish = o => { if (!fired.current) { fired.current = true; onDone(o); } };
 
   const tendered = Number(cash) || 0;
   const change = Math.max(0, tendered - total);
@@ -28,13 +36,23 @@ export default function SettleModal({ order, settings, onClose, onDone }) {
     else payments = [{ mode, amount: total, tendered: mode === 'cash' && cash ? tendered : null }];
     const r = await post(`/orders/${order.id}/settle`, { payments });
     if (print) printBill(r.order, settings);
-    onDone(r.order);
+    setDone({ order: r.order, change: mode === 'cash' ? change : 0 });
+    setTimeout(() => finish(r.order), 1100);
   });
+
+  if (done) return (
+    <Modal title={`Settle · ${tableLabel(order)}`} onClose={() => finish(done.order)} width={480}>
+      <div className="success"><SuccessCheck />
+        <motion.h3 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .45 }}>Payment received</motion.h3>
+        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: .6 }}>{rs(total)} · Bill {billNo(done.order.bill_no)}{done.change > 0 ? ` · Return ${rs(done.change)}` : ''}</motion.p>
+      </div>
+    </Modal>
+  );
 
   return (
     <Modal title={`Settle · ${tableLabel(order)}`} onClose={onClose} width={480}>
       <div className="due"><div><small>Amount to collect</small><b>{rs(total)}</b></div><div className="muted" style={{ textAlign: 'right', fontSize: 12 }}>Bill {billNo(order.bill_no)}<br />{order.items.filter(i => !i.void).length} lines</div></div>
-      <div className="mm">{MODES.map(([k, l]) => <button key={k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}><Icon name={k} size={22} />{l}</button>)}</div>
+      <div className="mm">{MODES.map(([k, l]) => <motion.button whileTap={{ scale: .94 }} key={k} className={mode === k ? 'on' : ''} onClick={() => setMode(k)}><Icon name={k} size={22} />{l}</motion.button>)}</div>
 
       {mode === 'cash' && <>
         <label className="f" style={{ marginTop: 14 }}><span>Cash received (optional, to work out change)</span>
@@ -42,7 +60,7 @@ export default function SettleModal({ order, settings, onClose, onDone }) {
             onKeyDown={e => e.key === 'Enter' && ok && submit()} /></label>
         <div className="row" style={{ gap: 6, marginTop: 8 }}>{quick.map(v => <button key={v} className="chip grow" onClick={() => setCash(String(v))}>{rs(v)}</button>)}</div>
         {tendered > 0 && (tendered >= total
-          ? <div className="chg"><span>Return to customer</span><b>{rs(change)}</b></div>
+          ? <motion.div className="chg" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}><span>Return to customer</span><b>{rs(change)}</b></motion.div>
           : <p className="err" style={{ marginTop: 10 }}>Received is {rs(total - tendered)} short</p>)}
       </>}
       {(mode === 'upi' || mode === 'card') && <p className="muted" style={{ marginTop: 14 }}>Collect {rs(total)} by {mode === 'upi' ? 'UPI (scan & confirm on the shop phone)' : 'card machine'}, then press Settle.</p>}

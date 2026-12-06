@@ -7,6 +7,8 @@ import { Icon } from '../components/icons.jsx';
 import { Modal, Spinner, useAction } from '../components/ui.jsx';
 import { printBill } from '../components/print.js';
 import { billNo, clock, rs, today, tableLabel, fmtDate } from '../util.js';
+import { motion } from 'motion/react';
+import { Seg, Skeleton } from '../components/motion.jsx';
 
 const ST = { open: ['Running', 'b-amber'], billed: ['Bill printed', 'b-blue'], paid: ['Paid', 'b-green'], cancelled: ['Cancelled', 'b-red'] };
 
@@ -24,21 +26,20 @@ export default function Orders() {
     </Top>
     <div className="content">
       <div className="row wrap" style={{ marginBottom: 14 }}>
-        <div className="tabs">{[['', 'All'], ['paid', 'Paid'], ['open', 'Running'], ['billed', 'Bill printed'], ['cancelled', 'Cancelled']].map(([k, l]) =>
-          <button key={k} className={status === k ? 'on' : ''} onClick={() => setStatus(k)}>{l}</button>)}</div>
+        <Seg id="ostatus" value={status} onChange={setStatus} options={[['', 'All'], ['paid', 'Paid'], ['open', 'Running'], ['billed', 'Bill printed'], ['cancelled', 'Cancelled']]} />
         <div className="search" style={{ width: 280 }}><Icon name="search" /><input placeholder="Bill no, table or phone" value={q} onChange={e => setQ(e.target.value)} /></div>
       </div>
       <div className="card tscroll">
-        {!rows ? <Spinner /> : !rows.length ? <div className="empty">No orders for this day</div> :
+        {!rows ? <Skeleton rows={6} height={40} /> : !rows.length ? <div className="empty">No orders for this day</div> :
           <table className="t">
             <thead><tr><th>Bill</th><th>Table</th><th>Status</th><th>Time</th><th>Waiter</th><th className="r">Items</th><th>Paid by</th><th className="r">Total</th></tr></thead>
-            <tbody>{rows.map(o => (
-              <tr key={o.id} onClick={() => setOpen(o.id)} style={{ cursor: 'pointer' }}>
+            <tbody>{rows.map((o, i) => (
+              <motion.tr key={o.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 20) * .02 }} onClick={() => setOpen(o.id)} style={{ cursor: 'pointer' }}>
                 <td><b>{billNo(o.bill_no)}</b></td><td>{tableLabel(o)}</td>
                 <td><span className={'badge ' + ST[o.status][1]}>{ST[o.status][0]}</span></td>
                 <td>{clock(o.paid_at || o.created_at)}</td><td>{o.waiter || '—'}</td><td className="r">{o.item_count}</td>
                 <td style={{ textTransform: 'uppercase', fontSize: 12 }}>{o.modes || '—'}</td><td className="r"><b>{rs(o.total)}</b></td>
-              </tr>))}</tbody>
+              </motion.tr>))}</tbody>
           </table>}
       </div>
     </div>

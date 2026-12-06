@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { useData } from '../data.js';
 import { Top } from '../components/Layout.jsx';
 import { Icon } from '../components/icons.jsx';
-import { Spinner } from '../components/ui.jsx';
 import { rs, rs2, today, fmtDate, downloadCsv } from '../util.js';
+import { motion } from 'motion/react';
+import { Skeleton, spring } from '../components/motion.jsx';
 
 const m = k => ({ key: k, money: true });
 const REPORTS = {
@@ -39,7 +40,7 @@ export default function Reports() {
     </Top>
     <div className="content">
       <div className="rp">
-        <nav className="card rp-list no-print">{Object.entries(REPORTS).map(([k, r]) => <button key={k} className={type === k ? 'on' : ''} onClick={() => setType(k)}>{r.name}</button>)}</nav>
+        <nav className="card rp-list no-print">{Object.entries(REPORTS).map(([k, r]) => <button key={k} className={type === k ? 'on' : ''} onClick={() => setType(k)}>{type === k && <motion.span layoutId="rp-active" className="pill" transition={spring} />}{r.name}</button>)}</nav>
         <div style={{ minWidth: 0 }}>
           <div className="row wrap no-print" style={{ marginBottom: 14 }}>
             <label className="row" style={{ gap: 6 }}>From<input type="date" value={from} max={to} onChange={e => e.target.value && setFrom(e.target.value)} style={{ width: 150 }} /></label>
@@ -47,7 +48,7 @@ export default function Reports() {
             {PRESETS.map(([l, a, b]) => <button key={l} className={'chip' + (from === today(a) && to === today(b) ? ' on-chip' : '')} onClick={() => { setFrom(today(a)); setTo(today(b)); }}>{l}</button>)}
           </div>
           <h2 className="show-print">Al Madina · {R.name} · {fmtDate(from)} – {fmtDate(to)}</h2>
-          {!data ? <Spinner /> : type === 'dayclose' ? <DayClose d={data} /> : <>
+          {!data ? <Skeleton rows={6} height={40} /> : type === 'dayclose' ? <DayClose d={data} /> : <>
             {data.totals && <div className="rp-sum">
               {[['Item sales (before tax)', data.totals.gross], ['Discounts', data.totals.discount], ['GST', data.totals.tax], ['Net sales (collected)', data.totals.net], ['Bills', data.totals.bills, true], ['Expenses', data.totals.expenses]].map(([l, v, n]) =>
                 <div key={l} className="card"><small>{l}</small><b>{n ? v : rs(v)}</b></div>)}

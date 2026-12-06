@@ -1,18 +1,28 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Icon } from './icons.jsx';
+import { Skeleton } from './motion.jsx';
 
 const ToastCtx = createContext(() => {});
 export function ToastProvider({ children }) {
   const [list, setList] = useState([]);
   const toast = useCallback((msg, kind = '') => {
     const id = Math.random();
-    setList(l => [...l, { id, msg, kind }]);
+    setList(l => [...l.slice(-3), { id, msg, kind }]);
     setTimeout(() => setList(l => l.filter(t => t.id !== id)), kind === 'error' ? 4500 : 2600);
   }, []);
   return (
     <ToastCtx.Provider value={toast}>
       {children}
-      <div className="toasts" role="status" aria-live="polite">{list.map(t => <div key={t.id} className={'toast ' + t.kind}>{t.msg}</div>)}</div>
+      <div className="toasts" role="status" aria-live="polite">
+        <AnimatePresence>
+          {list.map(t => (
+            <motion.div key={t.id} layout className={'toast ' + t.kind}
+              initial={{ opacity: 0, y: -24, scale: .9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -12, scale: .95, transition: { duration: .18 } }}
+              transition={{ type: 'spring', stiffness: 500, damping: 30 }}>{t.msg}</motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
     </ToastCtx.Provider>
   );
 }
@@ -38,12 +48,13 @@ export function Modal({ title, onClose, children, width = 460 }) {
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
   return (
-    <div className="ov" onMouseDown={e => e.target === e.currentTarget && onClose?.()}>
-      <div className="modal" style={{ maxWidth: width }} role="dialog" aria-modal="true" aria-label={title}>
+    <motion.div className="ov" onMouseDown={e => e.target === e.currentTarget && onClose?.()} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: .18 }}>
+      <motion.div className="modal" style={{ maxWidth: width }} role="dialog" aria-modal="true" aria-label={title}
+        initial={{ opacity: 0, y: 24, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 32 }}>
         {title && <div className="mh"><h2>{title}</h2><button className="x" onClick={onClose} aria-label="Close"><Icon name="x" size={18} /></button></div>}
         <div className="mb">{children}</div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -75,5 +86,5 @@ export function Confirm({ title, message, okText = 'Yes', danger, onOk, onClose 
   );
 }
 
-export const Spinner = () => <div className="spin" aria-label="Loading" />;
+export const Spinner = () => <Skeleton rows={4} />;
 export const Veg = ({ veg }) => <span className={veg ? 'veg' : 'nonveg'} title={veg ? 'Veg' : 'Non-veg'} />;

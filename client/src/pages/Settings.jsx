@@ -6,6 +6,8 @@ import { Top } from '../components/Layout.jsx';
 import { Icon } from '../components/icons.jsx';
 import { Modal, Spinner, useAction } from '../components/ui.jsx';
 import { Toggle } from './Menu.jsx';
+import { AnimatePresence, motion } from 'motion/react';
+import { Seg } from '../components/motion.jsx';
 
 const ROLE_INFO = {
   admin: 'Owner: everything, including staff and settings',
@@ -18,8 +20,8 @@ const ROLE_INFO = {
 export default function Settings() {
   const [tab, setTab] = useState('shop');
   return <>
-    <Top title="Settings"><div className="tabs">{[['shop', 'Restaurant & bill'], ['floor', 'Tables'], ['staff', 'Staff']].map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div></Top>
-    <div className="content">{tab === 'shop' ? <Shop /> : tab === 'floor' ? <Floor /> : <Staff />}</div>
+    <Top title="Settings"><Seg id="settings" value={tab} onChange={setTab} options={[['shop', 'Restaurant & bill'], ['floor', 'Tables'], ['staff', 'Staff']]} /></Top>
+    <div className="content"><AnimatePresence mode="wait"><motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: .22 }}>{tab === 'shop' ? <Shop /> : tab === 'floor' ? <Floor /> : <Staff />}</motion.div></AnimatePresence></div>
   </>;
 }
 

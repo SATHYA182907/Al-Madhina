@@ -1,11 +1,18 @@
-.login { min-height: 100dvh; display: grid; grid-template-columns: 1.1fr 1fr; background: #000; }
-.lg-brand { display: grid; place-items: center; background: radial-gradient(700px 400px at 50% 70%, rgba(255,138,0,.22), transparent 70%), #000; padding: 32px; }
-.lg-brand img { width: min(560px, 90%); }
+.login { min-height: 100dvh; display: grid; grid-template-columns: 1.1fr 1fr; background: var(--bg); }
+.lg-brand { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 32px;
+  background: linear-gradient(160deg, #FFF8EE 0%, #FFEBD0 55%, #FFDDB0 100%); border-right: 1px solid var(--line); }
+.lg-brand img { width: min(540px, 88%); position: relative; filter: drop-shadow(0 18px 30px rgba(160, 90, 10, .18)); }
+.lg-tl { position: relative; font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--amber-ink); font-weight: 650; }
+.lg-orb { position: absolute; border-radius: 50%; filter: blur(50px); opacity: .55; animation: orb 14s ease-in-out infinite alternate; }
+.lg-orb.o1 { width: 380px; height: 380px; background: #FFB347; top: -90px; left: -80px; }
+.lg-orb.o2 { width: 320px; height: 320px; background: #FF8A3D; bottom: -110px; right: -60px; animation-duration: 17s; opacity: .4; }
+.lg-orb.o3 { width: 220px; height: 220px; background: #FFE08A; top: 45%; left: 55%; animation-duration: 11s; }
+@keyframes orb { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(40px, 30px) scale(1.12); } 100% { transform: translate(-30px, 50px) scale(.95); } }
 .lg-panel { background: var(--bg); display: flex; flex-direction: column; justify-content: center; padding: 40px clamp(24px, 6vw, 80px); }
 .lg-panel h1 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
 .lg-staff { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 24px; }
-.lg-staff button { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; transition: border-color .1s, box-shadow .1s; }
-.lg-staff button:hover { border-color: var(--orange); box-shadow: 0 8px 20px -12px rgba(245,124,0,.6); }
+.lg-staff button { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; transition: border-color .2s, box-shadow .25s; box-shadow: var(--shadow); }
+.lg-staff button:hover { border-color: #F7B977; box-shadow: var(--glow); }
 .lg-staff .av { width: 48px; height: 48px; font-size: 16px; }
 .lg-staff small, .lg-who small { color: var(--muted); text-transform: capitalize; font-size: 12px; }
 .lg-who { display: flex; align-items: center; gap: 12px; margin: 18px 0 8px; }
@@ -13,18 +20,20 @@
 .lg-who b { font-size: 20px; display: block; }
 .lg-dots { display: flex; gap: 12px; margin: 18px 0 4px; }
 .lg-dots i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line2); }
-.lg-dots i.on { background: var(--orange); border-color: var(--orange); }
+.lg-dots i { transition: background .15s, border-color .15s; }
+.lg-dots i.on { background: var(--grad); border-color: transparent; box-shadow: 0 3px 8px -2px rgba(245,124,0,.6); }
 .lg-dots.shake { animation: shake .3s; }
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .lg-err { min-height: 20px; }
 .lg-pad { display: grid; grid-template-columns: repeat(3, 76px); gap: 12px; margin-top: 8px; }
-.lg-pad button { height: 64px; border-radius: 16px; background: #fff; border: 1px solid var(--line); font-size: 24px; font-weight: 700; display: grid; place-items: center; }
+.lg-pad button { height: 64px; border-radius: 18px; background: #fff; border: 1px solid var(--line); font-size: 24px; font-weight: 700; display: grid; place-items: center; box-shadow: var(--shadow-sm); transition: background .15s, border-color .15s; }
+.lg-pad button:hover { border-color: #F7B977; }
 .lg-pad button:active { background: #FFF1E0; }
-.lg-pad .go { background: var(--grad); border: 0; color: #1A1208; }
+.lg-pad .go { background: var(--grad); border: 0; color: #1A1208; box-shadow: var(--glow); }
 .lg-pad .go:disabled { opacity: .4; }
 @media (max-width: 800px) {
   .login { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
-  .lg-brand { padding: 20px; } .lg-brand img { width: 240px; }
+  .lg-brand { padding: 20px; border-right: 0; border-bottom: 1px solid var(--line); } .lg-brand img { width: 240px; } .lg-tl { display: none; }
   .lg-panel { justify-content: flex-start; padding: 24px; }
   .lg-pad { grid-template-columns: repeat(3, 1fr); }
 }

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { rs } from '../util.js';
+const EASE = [.22, 1, .36, 1];
 
 function useWidth() {
   const ref = useRef(null);
@@ -45,13 +47,15 @@ export function AreaChart({ data, x, y, tip, height = 260 }) {
       <svg width={W} height={H} onMouseMove={move} onMouseLeave={() => setHover(null)} onTouchStart={e => move(e.touches[0] ? { ...e, clientX: e.touches[0].clientX, currentTarget: e.currentTarget } : e)} role="img" aria-label="Sales chart">
         <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#E8720C" stopOpacity=".26" /><stop offset="1" stopColor="#E8720C" stopOpacity="0" /></linearGradient></defs>
         {ticks.map((v, i) => <g key={i}><line x1={L} x2={W - R} y1={py(v)} y2={py(v)} stroke={i ? '#F0E9DF' : '#D9CDBD'} /><text x={L - 8} y={py(v) + 4} textAnchor="end" className="ax">{i ? short(Math.round(v)) : '0'}</text></g>)}
-        {data.length > 1 && <><path d={`${path} L${px(data.length - 1)},${py(0)} L${px(0)},${py(0)} Z`} fill="url(#ag)" /><path d={path} fill="none" stroke="#E8720C" strokeWidth="2.5" /></>}
+        {data.length > 1 && <g key={data.map(d => d[x]).join()}>
+          <motion.path d={`${path} L${px(data.length - 1)},${py(0)} L${px(0)},${py(0)} Z`} fill="url(#ag)" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: .8, delay: .5 }} />
+          <motion.path d={path} fill="none" stroke="#E8720C" strokeWidth="2.75" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.1, ease: EASE }} /></g>}
         {data.map((d, i) => i % every === 0 && <text key={i} x={px(i)} y={H - 8} textAnchor="middle" className="ax">{d[x]}</text>)}
         {hover != null && <><line x1={px(hover)} x2={px(hover)} y1={T} y2={py(0)} stroke="#1B1712" strokeDasharray="3 3" opacity=".4" />
-          <circle cx={px(hover)} cy={py(data[hover][y])} r="6" fill="#E8720C" stroke="#fff" strokeWidth="2.5" /></>}
+          <motion.circle key={hover} cx={px(hover)} cy={py(data[hover][y])} r="6" fill="#E8720C" stroke="#fff" strokeWidth="2.5" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 20 }} /></>}
         <rect x={L} y={T} width={Math.max(0, W - L - R)} height={H - T - B} fill="transparent" />
       </svg>
-      {hover != null && <div className="tip" style={{ left: Math.min(px(hover) + 14, W - 150), top: Math.max(0, py(data[hover][y]) - 20) }}>{tip(data[hover])}</div>}
+      {hover != null && <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} key={hover} className="tip" style={{ left: Math.min(px(hover) + 14, W - 150), top: Math.max(0, py(data[hover][y]) - 20) }}>{tip(data[hover])}</motion.div>}
     </div>
   );
 }
@@ -71,12 +75,12 @@ export function Donut({ data, center, centerLabel }) {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}>
-        <svg width="190" height="190" role="img" aria-label="Payment split">
+        <motion.svg width="190" height="190" role="img" aria-label="Payment split" initial={{ rotate: -90, scale: .8, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} transition={{ duration: .9, ease: EASE }}>
           {!total && <circle cx={cx} cy={cy} r={(r + ri) / 2} fill="none" stroke="#F0E9DF" strokeWidth={r - ri} />}
-          {segs.map(s => s.full ? <circle key={s.label} cx={cx} cy={cy} r={(r + ri) / 2} fill="none" stroke={s.color} strokeWidth={r - ri} /> : <path key={s.label} d={s.d} fill={s.color}><title>{s.label}: {rs(s.value)}</title></path>)}
+          {segs.map(s => s.full ? <circle key={s.label} cx={cx} cy={cy} r={(r + ri) / 2} fill="none" stroke={s.color} strokeWidth={r - ri} /> : <motion.path key={s.label} d={s.d} fill={s.color} whileHover={{ scale: 1.05 }} style={{ originX: '95px', originY: '95px' }}><title>{s.label}: {rs(s.value)}</title></motion.path>)}
           <text x={cx} y={cy - 6} textAnchor="middle" className="ax">{centerLabel}</text>
           <text x={cx} y={cy + 16} textAnchor="middle" style={{ fontSize: 18, fontWeight: 800, fill: 'var(--ink)' }}>{center}</text>
-        </svg>
+        </motion.svg>
       </div>
       <div className="leg">{data.map(d => <div key={d.label}><span className="sw" style={{ background: d.color }} />{d.label}<b>{rs(d.value)}</b><em>{total ? Math.round((d.value / total) * 100) : 0}%</em></div>)}</div>
     </div>
@@ -85,10 +89,10 @@ export function Donut({ data, center, centerLabel }) {
 
 export function Bars({ data }) {
   const max = Math.max(...data.map(d => d.value), 1);
-  return data.map(d => (
+  return data.map((d, i) => (
     <div key={d.label} className="cb" title={`${d.label}: ${rs(d.value)}`}>
       <div className="l"><span>{d.label}</span><b>{rs(d.value)}<em>{Math.round(d.share)}%</em></b></div>
-      <div className="bar"><i style={{ width: `${(d.value / max) * 100}%` }} /></div>
+      <div className="bar"><motion.i initial={{ width: 0 }} animate={{ width: `${(d.value / max) * 100}%` }} transition={{ duration: .8, delay: .1 + i * .06, ease: EASE }} /></div>
     </div>
   ));
 }

@@ -1,4 +1,6 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, useLocation, useOutlet } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
+import { Page, spring } from './motion.jsx';
 import { useAuth } from '../auth.jsx';
 import { Icon } from './icons.jsx';
 import { initials } from '../util.js';
@@ -26,6 +28,9 @@ export function homePath(can) {
 export default function Layout() {
   const { user, can, signOut } = useAuth();
   const toast = useToast();
+  const outlet = useOutlet();
+  const { pathname } = useLocation();
+  const section = pathname.split('/')[1] === 'table' ? pathname : pathname.split('/')[1];
   // Waiters and cashiers hear a chime when the kitchen marks food ready.
   useLive('kot:ready', k => {
     if (!k || !can('order') || can('kitchen') && user.role === 'kitchen') return;
@@ -37,11 +42,13 @@ export default function Layout() {
   return (
     <div className="app">
       <aside className="side">
-        <img className="logo" src="/logo.png" alt="Al Madina, Mandi & Grill Expert" />
+        <motion.img className="logo" src="/logo-light.png" alt="Al Madina, Mandi & Grill Expert" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5 }} />
         <div className="tag">Restaurant POS</div>
         <nav className="nav">
           {items.map((n, i) => n.h ? <div key={i} className="nav-h">{n.h}</div> :
-            <NavLink key={n.to} to={n.to}><Icon name={n.icon} />{n.label}</NavLink>)}
+            <NavLink key={n.to} to={n.to}>{({ isActive }) => <>
+              {isActive && <motion.span layoutId="nav-active" className="nav-active" transition={spring} />}
+              <span className="nav-ic"><Icon name={n.icon} /></span>{n.label}</>}</NavLink>)}
         </nav>
         <div className="me">
           <div className="av">{initials(user.name)}</div>
@@ -49,9 +56,14 @@ export default function Layout() {
           <button onClick={signOut} title="Log out" aria-label="Log out"><Icon name="logout" size={18} /></button>
         </div>
       </aside>
-      <div className="main"><Outlet /></div>
+      <div className="main">
+        <AnimatePresence mode="wait" initial={false}>
+          <Page key={section}>{outlet}</Page>
+        </AnimatePresence>
+      </div>
       <nav className="mnav">
-        {NAV.filter(n => n.mobile && can(n.perm)).map(n => <NavLink key={n.to} to={n.to}><Icon name={n.icon} />{n.label}</NavLink>)}
+        {NAV.filter(n => n.mobile && can(n.perm)).map(n => <NavLink key={n.to} to={n.to}>{({ isActive }) => <>
+          {isActive && <motion.span layoutId="mnav-active" className="nav-active" transition={spring} />}<Icon name={n.icon} />{n.label}</>}</NavLink>)}
         <button onClick={signOut}><Icon name="logout" />Log out</button>
       </nav>
     </div>
