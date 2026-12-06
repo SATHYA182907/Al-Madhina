@@ -1,0 +1,30 @@
+.login { min-height: 100dvh; display: grid; grid-template-columns: 1.1fr 1fr; background: #000; }
+.lg-brand { display: grid; place-items: center; background: radial-gradient(700px 400px at 50% 70%, rgba(255,138,0,.22), transparent 70%), #000; padding: 32px; }
+.lg-brand img { width: min(560px, 90%); }
+.lg-panel { background: var(--bg); display: flex; flex-direction: column; justify-content: center; padding: 40px clamp(24px, 6vw, 80px); }
+.lg-panel h1 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+.lg-staff { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; margin-top: 24px; }
+.lg-staff button { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; transition: border-color .1s, box-shadow .1s; }
+.lg-staff button:hover { border-color: var(--orange); box-shadow: 0 8px 20px -12px rgba(245,124,0,.6); }
+.lg-staff .av { width: 48px; height: 48px; font-size: 16px; }
+.lg-staff small, .lg-who small { color: var(--muted); text-transform: capitalize; font-size: 12px; }
+.lg-who { display: flex; align-items: center; gap: 12px; margin: 18px 0 8px; }
+.lg-who .av { width: 52px; height: 52px; font-size: 18px; }
+.lg-who b { font-size: 20px; display: block; }
+.lg-dots { display: flex; gap: 12px; margin: 18px 0 4px; }
+.lg-dots i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line2); }
+.lg-dots i.on { background: var(--orange); border-color: var(--orange); }
+.lg-dots.shake { animation: shake .3s; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.lg-err { min-height: 20px; }
+.lg-pad { display: grid; grid-template-columns: repeat(3, 76px); gap: 12px; margin-top: 8px; }
+.lg-pad button { height: 64px; border-radius: 16px; background: #fff; border: 1px solid var(--line); font-size: 24px; font-weight: 700; display: grid; place-items: center; }
+.lg-pad button:active { background: #FFF1E0; }
+.lg-pad .go { background: var(--grad); border: 0; color: #1A1208; }
+.lg-pad .go:disabled { opacity: .4; }
+@media (max-width: 800px) {
+  .login { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .lg-brand { padding: 20px; } .lg-brand img { width: 240px; }
+  .lg-panel { justify-content: flex-start; padding: 24px; }
+  .lg-pad { grid-template-columns: repeat(3, 1fr); }
+}
