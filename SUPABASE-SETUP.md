@@ -10,7 +10,7 @@ Both have free plans. It takes about 15 minutes.
 ## 1. Create the Supabase project
 
 1. Sign in at <https://supabase.com> and click **New project**.
-2. **Region: South Asia (Mumbai)**, so the POS is fast in India.
+2. **Region:** the POS's Vercel server runs in **Tokyo** (`hnd1` in `vercel.json`), so choose **Northeast Asia (Tokyo)** to keep the server next to the database. If you choose another region, change `regions` in `vercel.json` to the matching Vercel region (Mumbai = `bom1`, Singapore = `sin1`).
 3. Choose a strong **database password** and save it somewhere safe. You need it in step 2.
 4. Wait a minute or two until the project is ready.
 

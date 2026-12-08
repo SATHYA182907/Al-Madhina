@@ -4,7 +4,7 @@
   "installCommand": "npm install && npm --prefix client install",
   "buildCommand": "npm run build",
   "outputDirectory": "client/dist",
-  "regions": ["bom1"],
+  "regions": ["hnd1"],
   "functions": {
     "api/index.js": { "maxDuration": 30 }
   },

@@ -132,7 +132,7 @@ server/
   time.js       shop-local time (servers may run in UTC)
   tests/        node:test suites
 api/index.js    Vercel serverless entry point (all /api requests)
-vercel.json     Vercel build, routes, region (Mumbai) and nightly backup
+vercel.json     Vercel build, routes, region (Tokyo, next to the Supabase database) and nightly backup
 client/         React (Vite) web app used on every device
 windows/        double-click install / start / auto-start files for the shop PC
 ```
