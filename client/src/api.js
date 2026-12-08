@@ -26,6 +26,8 @@ export async function api(path, { method = 'GET', body } = {}) {
   } catch {
     throw new ApiError('Cannot reach the POS server. Check the Wi-Fi / server computer.', 0);
   }
+  const isJson = (res.headers.get('content-type') || '').includes('application/json');
+  if (!isJson) throw new ApiError('The POS server is not running at this address. Open the POS from the shop computer\'s address (for example http://192.168.1.20:3000).', res.status);
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && s?.token && !path.startsWith('/auth/login')) onUnauthorized();
   if (!res.ok) throw new ApiError(data.error || 'Something went wrong', res.status);

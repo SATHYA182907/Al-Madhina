@@ -32,6 +32,10 @@ Once something has been sent to the kitchen, only an owner or manager can void i
 
 ## First-time setup (shop computer)
 
+**Step-by-step guide for the shop's Windows PC, with double-click install and start files: [SHOP-SETUP.md](SHOP-SETUP.md).** The steps below are the same thing done by hand, on any OS.
+
+The POS needs a long-running server with a local database. It does not run on static or serverless hosts such as Vercel or Netlify: there, the screens load but every login fails.
+
 1. Install **Node.js 20 or newer** from <https://nodejs.org> (LTS).
 2. Copy this folder to the computer, open a terminal in it and run:
    ```bash
@@ -72,7 +76,9 @@ The starter menu uses **placeholder prices**. Update them under **Menu** before 
 
 ## Backups
 
-All data is in one file: `data/almadina.db`. Copy it to a pen drive or Google Drive every day, for example with a scheduled task. To restore, stop the POS, put the file back and start again.
+All data is in one file: `data/almadina.db`. While the POS runs it saves a copy every hour to `data/backups/almadina-YYYY-MM-DD.db` (one file per day, last 30 days kept). **Settings → Backups** shows them and has **Back up now** and **Download a copy**.
+
+For an off-site copy, point the backups at a Google Drive for desktop folder. Either put the folder path in a `backup-folder.txt` file in the POS folder (read by `windows/Start POS.bat`), or set `BACKUP_DIR`. To restore, stop the POS, replace `data/almadina.db` with a backup file and start again.
 
 ## Demo data
 
@@ -107,11 +113,13 @@ server/
   db.js         SQLite schema + starter data (tables, menu, staff)
   auth.js       PIN login, sessions, roles
   demo.js       sample data generator
+  backup.js     hourly backups
   tests/        node:test suites
 client/         React (Vite) web app used on every device
+windows/        double-click install / start / auto-start files for the shop PC
 ```
 
-Settings you can change with environment variables: `PORT` (default 3000), `DATA_DIR` (default `./data`) and `DB_FILE`.
+Settings you can change with environment variables: `PORT` (default 3000), `DATA_DIR` (default `./data`), `DB_FILE`, `BACKUP_DIR` (default `data/backups`), `BACKUP_KEEP` (days of backups to keep, default 30) and `AUTO_BACKUP=0` to turn the hourly backup off.
 
 ## Not built yet (next phase)
 

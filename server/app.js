@@ -1,10 +1,12 @@
 import express from 'express';
 import path from 'node:path';
 import fs from 'node:fs';
+import os from 'node:os';
+import { backupDir, backupNow, copyDb, listBackups } from './backup.js';
 import { authMiddleware, requirePerm, login, can, hashPin, ROLES } from './auth.js';
 import { getSettings, DEFAULT_SETTINGS } from './db.js';
 import * as O from './orders.js';
-import { dashboard, report } from './reports.js';
+import { dashboard, report, localDate } from './reports.js';
 
 const { AppError } = O;
 
@@ -238,6 +240,19 @@ export function createApp(db, notify = () => {}) {
     if (req.body.pin) db.prepare('UPDATE users SET pin_hash = ? WHERE id = ?').run(hashPin(checkPin(req.body.pin)), u.id);
     if (!active || req.body.pin) db.prepare('DELETE FROM sessions WHERE user_id = ? AND token != ?').run(u.id, req.token);
     res.json({ ok: true });
+  });
+
+  /* ---------- backups ---------- */
+  app.get('/api/backup', requirePerm('settings'), (req, res) => res.json({ dir: backupDir(db), files: listBackups(db) }));
+  app.post('/api/backup', requirePerm('settings'), async (req, res, next) => {
+    try { await backupNow(db); res.json({ dir: backupDir(db), files: listBackups(db) }); } catch (e) { next(e); }
+  });
+  app.get('/api/backup/download', requirePerm('settings'), async (req, res, next) => {
+    const file = path.join(os.tmpdir(), `almadina-download-${process.pid}-${Date.now()}.db`);
+    try {
+      await copyDb(db, file);
+      res.download(file, `almadina-backup-${localDate(new Date())}.db`, () => fs.rm(file, { force: true }, () => {}));
+    } catch (e) { fs.rm(file, { force: true }, () => {}); next(e); }
   });
 
   /* ---------- web app ---------- */

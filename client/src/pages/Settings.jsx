@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { get, post, put } from '../api.js';
+import { get, getSession, post, put } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { setSettingsCache, useData } from '../data.js';
 import { Top } from '../components/Layout.jsx';
@@ -20,8 +20,8 @@ const ROLE_INFO = {
 export default function Settings() {
   const [tab, setTab] = useState('shop');
   return <>
-    <Top title="Settings"><Seg id="settings" value={tab} onChange={setTab} options={[['shop', 'Restaurant & bill'], ['floor', 'Tables'], ['staff', 'Staff']]} /></Top>
-    <div className="content"><AnimatePresence mode="wait"><motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: .22 }}>{tab === 'shop' ? <Shop /> : tab === 'floor' ? <Floor /> : <Staff />}</motion.div></AnimatePresence></div>
+    <Top title="Settings"><Seg id="settings" value={tab} onChange={setTab} options={[['shop', 'Restaurant & bill'], ['floor', 'Tables'], ['staff', 'Staff'], ['backup', 'Backups']]} /></Top>
+    <div className="content"><AnimatePresence mode="wait"><motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: .22 }}>{tab === 'shop' ? <Shop /> : tab === 'floor' ? <Floor /> : tab === 'staff' ? <Staff /> : <Backups />}</motion.div></AnimatePresence></div>
   </>;
 }
 
@@ -136,4 +136,38 @@ function Staff() {
       </form>
     </Modal>}
   </>;
+}
+
+function Backups() {
+  const [d, setD] = useState(null);
+  const [run, busy] = useAction();
+  useEffect(() => { get('/backup').then(setD); }, []);
+  if (!d) return <Spinner />;
+  const download = () => run(async () => {
+    const res = await fetch('/api/backup/download', { headers: { authorization: `Bearer ${getSession()?.token}` } });
+    if (!res.ok) throw new Error('Could not create the backup');
+    const url = URL.createObjectURL(await res.blob());
+    const a = Object.assign(document.createElement('a'), { href: url, download: `almadina-backup-${new Date().toISOString().slice(0, 10)}.db` });
+    a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  });
+  const last = d.files[0];
+  return (
+    <div className="card pad stack" style={{ maxWidth: 680 }}>
+      <span className="h2">Automatic backups</span>
+      <p className="muted" style={{ fontSize: 13 }}>While the POS is running it saves a copy of all bills, menu and settings every hour, one file per day, and keeps the last 30 days.
+        To also keep a copy off this computer, point the backup folder at a Google Drive folder (see the setup guide).</p>
+      <div className="due" style={{ marginTop: 4 }}><div><small>Last backup</small><b style={{ fontSize: 18 }}>{last ? new Date(last.saved_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'Not yet'}</b></div>
+        <div className="muted" style={{ textAlign: 'right', fontSize: 12 }}>{d.files.length} {d.files.length === 1 ? 'copy' : 'copies'} kept</div></div>
+      <label className="f"><span>Backup folder on the shop computer</span><input readOnly value={d.dir} onFocus={e => e.target.select()} /></label>
+      <div className="row wrap">
+        <button className="btn pri" disabled={busy} onClick={() => run(async () => setD(await post('/backup')), 'Backup saved')}><Icon name="check" />Back up now</button>
+        <button className="btn" disabled={busy} onClick={download}><Icon name="download" />Download a copy</button>
+      </div>
+      {d.files.length > 0 && <table className="t" style={{ marginTop: 8 }}>
+        <thead><tr><th>File</th><th>Saved</th><th className="r">Size</th></tr></thead>
+        <tbody>{d.files.slice(0, 10).map(f => <tr key={f.name}><td>{f.name}</td><td>{new Date(f.saved_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</td><td className="r">{(f.size / 1048576).toFixed(1)} MB</td></tr>)}</tbody>
+      </table>}
+      <p className="muted" style={{ fontSize: 12.5 }}>To restore: close the POS, replace <b>data/almadina.db</b> with a backup file (renamed to almadina.db) and start the POS again.</p>
+    </div>
+  );
 }
