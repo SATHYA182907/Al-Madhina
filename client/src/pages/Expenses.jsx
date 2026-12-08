@@ -21,10 +21,10 @@ export default function Expenses() {
   };
   return <>
     <Top title="Expenses" sub={`${fmtDate(date)} · ${rs((list || []).reduce((s, x) => s + x.amount, 0))} spent`}>
-      <input type="date" value={date} max={today()} onChange={e => e.target.value && setDate(e.target.value)} style={{ width: 160 }} />
+      <input className="top-date" type="date" value={date} max={today()} onChange={e => e.target.value && setDate(e.target.value)} style={{ width: 160 }} />
     </Top>
     <div className="content">
-      <form className="card pad row wrap" style={{ marginBottom: 16, alignItems: 'flex-end' }} onSubmit={save}>
+      <form className="card pad row wrap exp-form" style={{ marginBottom: 16, alignItems: 'flex-end' }} onSubmit={save}>
         <label className="f" style={{ width: 220 }}><span>Category</span><select value={f.category} onChange={e => setF({ ...f, category: e.target.value })}>{CATS.map(c => <option key={c}>{c}</option>)}</select></label>
         <label className="f" style={{ width: 140 }}><span>Amount (₹)</span><input required type="number" min="1" step="0.01" value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} /></label>
         <label className="f grow" style={{ minWidth: 200 }}><span>Note</span><input value={f.note} onChange={e => setF({ ...f, note: e.target.value })} placeholder="e.g. 5 kg onions from market" /></label>

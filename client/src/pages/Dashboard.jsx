@@ -20,7 +20,7 @@ export default function Dashboard() {
   const delta = (cur, prev, money) => {
     if (!prev) return <span className="muted">—</span>;
     const diff = cur - prev, up = diff >= 0;
-    return <span className={up ? 'up' : 'dn'}>{up ? '▲' : '▼'} {money ? rs(Math.abs(diff)) : Math.abs(diff)} vs last week</span>;
+    return <span className={up ? 'up' : 'dn'}>{up ? '▲' : '▼'} {money ? rs(Math.abs(diff)) : Math.abs(diff)}<span className="vs"> vs last week</span><span className="vs-s"> vs last wk</span></span>;
   };
 
   return <>
@@ -33,7 +33,7 @@ export default function Dashboard() {
           <Item className="card kpi hero"><small>Net sales</small><b>₹<AnimatedNumber value={d.totals.net} /></b><div className="d">{delta(d.totals.net, d.previous.net, true)}</div><Spark /></Item>
           <Item className="card kpi"><small>Bills</small><b><AnimatedNumber value={d.totals.bills} /></b><div className="d">{delta(d.totals.bills, d.previous.bills)}</div></Item>
           <Item className="card kpi"><small>Average bill</small><b>₹<AnimatedNumber value={Math.round(d.totals.avg)} /></b><div className="d">{delta(Math.round(d.totals.avg), Math.round(d.previous.avg), true)}</div></Item>
-          <Item className="card kpi"><small>Running now</small><b>₹<AnimatedNumber value={d.live.running} /></b><div className="d muted">{d.live.tables} tables open · Expenses {rs(d.totals.expenses)}</div></Item>
+          <Item className="card kpi live"><small>Running now</small><b>₹<AnimatedNumber value={d.live.running} /></b><div className="d muted">{d.live.tables} tables open<span className="sub2">Expenses {rs(d.totals.expenses)}</span></div></Item>
         </div>
         <Item className="db-r2">
           <div className="card pad">
@@ -51,7 +51,7 @@ export default function Dashboard() {
           <div className="card pad">
             <span className="h2">Top selling items</span>
             {!d.topItems.length && <div className="empty">No sales yet</div>}
-            {d.topItems.map((t, i) => <div key={t.name} className="ti" style={{ animationDelay: `${.2 + i * .05}s` }}><span className={'rk' + (i < 3 ? ' g' : '')}>{i + 1}</span><div className="nm">{t.name}<small>{t.category} · {t.qty} sold</small></div><b>{rs(t.revenue)}</b></div>)}
+            {d.topItems.map((t, i) => <div key={t.name} className="ti" style={{ animationDelay: `${.2 + i * .05}s` }}><span className={'rk' + (i < 3 ? ' g' : '')}>{i + 1}</span><div className="nm"><span>{t.name}</span><small>{t.category} · {t.qty} sold</small></div><b>{rs(t.revenue)}</b></div>)}
           </div>
           <div className="card pad">
             <span className="h2">Sales by category</span>

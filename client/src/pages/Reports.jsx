@@ -35,8 +35,8 @@ export default function Reports() {
 
   return <>
     <Top title="Reports" sub={`${R.name} · ${fmtDate(from)}${from !== to ? ' – ' + fmtDate(to) : ''}`}>
-      {R.cols && <button className="btn" onClick={csv} disabled={!rows.length}><Icon name="download" />Excel / CSV</button>}
-      <button className="btn" onClick={() => window.print()}><Icon name="print" />Print</button>
+      {R.cols && <button className="btn" onClick={csv} disabled={!rows.length}><Icon name="download" />Excel<span className="hide-s"> / CSV</span></button>}
+      <button className="btn hide-m" onClick={() => window.print()}><Icon name="print" />Print</button>
     </Top>
     <div className="content">
       <div className="rp">

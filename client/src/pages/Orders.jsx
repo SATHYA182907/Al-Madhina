@@ -22,7 +22,7 @@ export default function Orders() {
 
   return <>
     <Top title="Orders" sub={`${fmtDate(date)} · ${paid.length} paid bills · ${rs(paid.reduce((s, r) => s + r.total, 0))}`}>
-      <input type="date" value={date} max={today()} onChange={e => e.target.value && setDate(e.target.value)} style={{ width: 160 }} />
+      <input className="top-date" type="date" value={date} max={today()} onChange={e => e.target.value && setDate(e.target.value)} style={{ width: 160 }} />
     </Top>
     <div className="content">
       <div className="row wrap" style={{ marginBottom: 14 }}>
@@ -31,7 +31,7 @@ export default function Orders() {
       </div>
       <div className="card tscroll">
         {!rows ? <Skeleton rows={6} height={40} /> : !rows.length ? <div className="empty">No orders for this day</div> :
-          <table className="t">
+          <><table className="t hide-s">
             <thead><tr><th>Bill</th><th>Table</th><th>Status</th><th>Time</th><th className="hide-s">Waiter</th><th className="r hide-s">Items</th><th className="hide-s">Paid by</th><th className="r">Total</th></tr></thead>
             <tbody>{rows.map((o, i) => (
               <motion.tr key={o.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 20) * .02 }} onClick={() => setOpen(o.id)} style={{ cursor: 'pointer' }}>
@@ -40,7 +40,14 @@ export default function Orders() {
                 <td>{clock(o.paid_at || o.created_at)}</td><td className="hide-s">{o.waiter || '—'}</td><td className="r hide-s">{o.item_count}</td>
                 <td className="hide-s" style={{ textTransform: 'uppercase', fontSize: 12 }}>{o.modes || '—'}</td><td className="r"><b>{rs(o.total)}</b></td>
               </motion.tr>))}</tbody>
-          </table>}
+          </table>
+          <div className="mlist show-s">{rows.map((o, i) => (
+            <motion.button key={o.id} className="mrow" onClick={() => setOpen(o.id)} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 15) * .02 }}>
+              <span className="mrow-ic">{tableLabel(o)}</span>
+              <span className="mrow-main"><b>{o.bill_no ? `Bill ${billNo(o.bill_no)}` : 'Not billed yet'}</b>
+                <small>{clock(o.paid_at || o.created_at)} · {o.item_count} {o.item_count === 1 ? 'item' : 'items'}{o.modes ? ' · ' + o.modes.toUpperCase() : ''}{o.waiter ? ' · ' + o.waiter : ''}</small></span>
+              <span className="mrow-end"><b>{rs(o.total)}</b><span className={'badge ' + ST[o.status][1]}>{ST[o.status][0]}</span></span>
+            </motion.button>))}</div></>}
       </div>
     </div>
     {open && <OrderDetail id={open} onClose={() => setOpen(null)} />}

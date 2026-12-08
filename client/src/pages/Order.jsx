@@ -7,7 +7,7 @@ import { Top } from '../components/Layout.jsx';
 import { Icon } from '../components/icons.jsx';
 import { Confirm, Modal, Prompt, Spinner, Veg, useAction, useToast } from '../components/ui.jsx';
 import { AnimatePresence, motion } from 'motion/react';
-import { AnimatedNumber, Pop, Seg, Skeleton, Stagger, itemV, spring } from '../components/motion.jsx';
+import { AnimatedNumber, Pop, Seg, Skeleton, Stagger, itemV, spring, hover } from '../components/motion.jsx';
 import SettleModal from '../components/Settle.jsx';
 import { printBill, printKot } from '../components/print.js';
 import { clock, rs, since } from '../util.js';
@@ -219,7 +219,7 @@ function ItemTile({ i, qty, onAdd }) {
     onAdd();
   };
   return (
-    <motion.button variants={itemV} whileHover={i.available ? { y: -3 } : undefined} whileTap={i.available ? { scale: .94 } : undefined}
+    <motion.button variants={itemV} whileHover={i.available ? hover({ y: -3 }) : undefined} whileTap={i.available ? { scale: .94 } : undefined}
       className={'it' + (qty ? ' in' : '') + (!i.available ? ' out' : '')} disabled={!i.available} onClick={tap}>
       <AnimatePresence>{qty ? <motion.span className="q" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} transition={{ type: 'spring', stiffness: 600, damping: 20 }}><Pop k={qty}>{qty}</Pop></motion.span> : null}</AnimatePresence>
       <div className="row" style={{ gap: 6 }}><Veg veg={i.is_veg} />{i.code && <span className="code">{i.code}</span>}{!i.available && <span className="badge b-red">Out of stock</span>}</div>

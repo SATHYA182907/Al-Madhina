@@ -5,10 +5,10 @@ const EASE = [.22, 1, .36, 1];
 
 function useWidth() {
   const ref = useRef(null);
-  const [w, setW] = useState(600);
+  const [w, setW] = useState(0);
   useEffect(() => {
-    const ro = new ResizeObserver(([e]) => setW(Math.max(200, e.contentRect.width)));
-    if (ref.current) ro.observe(ref.current);
+    const ro = new ResizeObserver(([e]) => setW(Math.max(200, Math.floor(e.contentRect.width))));
+    if (ref.current) { setW(Math.max(200, Math.floor(ref.current.clientWidth))); ro.observe(ref.current); }
     return () => ro.disconnect();
   }, []);
   return [ref, w];
@@ -25,7 +25,8 @@ const short = v => (v >= 100000 ? `₹${(v / 100000).toFixed(v % 100000 ? 1 : 0)
 export function AreaChart({ data, x, y, tip, height = 260 }) {
   const [ref, W] = useWidth();
   const [hover, setHover] = useState(null);
-  const L = 48, R = 26, T = 12, B = 28, H = height;
+  const small = W < 480;
+  const L = small ? 40 : 48, R = small ? 12 : 26, T = 12, B = 28, H = small ? Math.min(height, 200) : height;
   const max = nice(Math.max(...data.map(d => d[y]), 0) * 1.1);
   const n = Math.max(data.length - 1, 1);
   const px = i => L + i * (W - L - R) / n, py = v => T + (H - T - B) * (1 - v / max);
@@ -43,8 +44,8 @@ export function AreaChart({ data, x, y, tip, height = 260 }) {
     setHover(i >= 0 && i < data.length ? i : null);
   };
   return (
-    <div ref={ref} className="chart" style={{ position: 'relative' }}>
-      <svg width={W} height={H} onMouseMove={move} onMouseLeave={() => setHover(null)} onTouchStart={e => move(e.touches[0] ? { ...e, clientX: e.touches[0].clientX, currentTarget: e.currentTarget } : e)} role="img" aria-label="Sales chart">
+    <div ref={ref} className="chart" style={{ position: 'relative', minHeight: H }}>
+      {W > 0 && <svg width={W} height={H} onMouseMove={move} onMouseLeave={() => setHover(null)} onTouchStart={e => move(e.touches[0] ? { ...e, clientX: e.touches[0].clientX, currentTarget: e.currentTarget } : e)} role="img" aria-label="Sales chart">
         <defs><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#E8720C" stopOpacity=".26" /><stop offset="1" stopColor="#E8720C" stopOpacity="0" /></linearGradient></defs>
         {ticks.map((v, i) => <g key={i}><line x1={L} x2={W - R} y1={py(v)} y2={py(v)} stroke={i ? '#F0E9DF' : '#D9CDBD'} /><text x={L - 8} y={py(v) + 4} textAnchor="end" className="ax">{i ? short(Math.round(v)) : '0'}</text></g>)}
         {data.length > 1 && <g key={data.map(d => d[x]).join()}>
@@ -54,8 +55,8 @@ export function AreaChart({ data, x, y, tip, height = 260 }) {
         {hover != null && <><line x1={px(hover)} x2={px(hover)} y1={T} y2={py(0)} stroke="#1B1712" strokeDasharray="3 3" opacity=".4" />
           <motion.circle key={hover} cx={px(hover)} cy={py(data[hover][y])} r="6" fill="#E8720C" stroke="#fff" strokeWidth="2.5" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 20 }} /></>}
         <rect x={L} y={T} width={Math.max(0, W - L - R)} height={H - T - B} fill="transparent" />
-      </svg>
-      {hover != null && <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} key={hover} className="tip" style={{ left: Math.min(px(hover) + 14, W - 150), top: Math.max(0, py(data[hover][y]) - 20) }}>{tip(data[hover])}</motion.div>}
+      </svg>}
+      {W > 0 && hover != null && <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} key={hover} className="tip" style={{ left: Math.max(0, Math.min(px(hover) + 14, W - 140)), top: Math.max(0, py(data[hover][y]) - 20) }}>{tip(data[hover])}</motion.div>}
     </div>
   );
 }
@@ -73,9 +74,9 @@ export function Donut({ data, center, centerLabel }) {
     return { ...d, d: `M${x1},${y1} A${r},${r} 0 ${lg} 1 ${x2},${y2} L${x3},${y3} A${ri},${ri} 0 ${lg} 0 ${x4},${y4}Z` };
   }) : [];
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'center', margin: '10px 0' }}>
-        <motion.svg width="190" height="190" role="img" aria-label="Payment split" initial={{ rotate: -90, scale: .8, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} transition={{ duration: .9, ease: EASE }}>
+    <div className="donut">
+      <div className="donut-ring">
+        <motion.svg viewBox="0 0 190 190" width="190" height="190" role="img" aria-label="Payment split" initial={{ rotate: -90, scale: .8, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} transition={{ duration: .9, ease: EASE }}>
           {!total && <circle cx={cx} cy={cy} r={(r + ri) / 2} fill="none" stroke="#F0E9DF" strokeWidth={r - ri} />}
           {segs.map(s => s.full ? <circle key={s.label} cx={cx} cy={cy} r={(r + ri) / 2} fill="none" stroke={s.color} strokeWidth={r - ri} /> : <motion.path key={s.label} d={s.d} fill={s.color} whileHover={{ scale: 1.05 }} style={{ originX: '95px', originY: '95px' }}><title>{s.label}: {rs(s.value)}</title></motion.path>)}
           <text x={cx} y={cy - 6} textAnchor="middle" className="ax">{centerLabel}</text>

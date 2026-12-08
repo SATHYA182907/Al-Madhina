@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { animate, motion, useReducedMotion } from 'motion/react';
 
 export const spring = { type: 'spring', stiffness: 420, damping: 34, mass: .8 };
+/** Hover lifts only where there is a real mouse; on touch screens a tapped card would stay lifted. */
+export const canHover = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
+export const hover = v => (canHover ? v : undefined);
 export const soft = { type: 'spring', stiffness: 260, damping: 28 };
 const EASE = [0.22, 1, 0.36, 1];
 

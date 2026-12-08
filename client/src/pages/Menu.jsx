@@ -43,7 +43,7 @@ export default function Menu() {
             {!s && <span className="muted" style={{ fontSize: 12.5 }}>KOTs go to: <b>{stationName(menu.categories.find(x => x.id === c)?.station)}</b></span>}
           </div>
           <div className="card tscroll">
-            <table className="t">
+            <table className="t hide-s">
               <thead><tr><th>Dish</th><th className="hide-s">Code</th>{s && <th>Category</th>}<th className="r">Price</th><th>In stock</th><th className="hide-s">Shown</th><th /></tr></thead>
               <tbody key={s ? 'q' : c}>{items.map((i, n) => (
                 <motion.tr key={i.id} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min(n, 15) * .025 }} style={!i.active ? { opacity: .5 } : null}>
@@ -55,6 +55,13 @@ export default function Menu() {
                   <td className="r"><button className="btn sm" onClick={() => setEdit(i)} aria-label={`Edit ${i.name}`}><Icon name="edit" /><span className="hide-s">Edit</span></button></td>
                 </motion.tr>))}</tbody>
             </table>
+            <div className="mlist show-s">{items.map((i, n) => (
+              <motion.div key={i.id} className="mrow" style={!i.active ? { opacity: .5 } : null} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(n, 15) * .02 }}>
+                <span className="mrow-main"><b className="row" style={{ gap: 7 }}><Veg veg={i.is_veg} /><span className="ell">{i.name}</span></b>
+                  <small>{rs(i.price)}{i.code ? ` · ${i.code}` : ''}{s ? ` · ${catName(i.category_id)}` : ''}{!i.active ? ' · Hidden' : ''}{!i.available ? ' · Out of stock' : ''}</small></span>
+                <Toggle on={!!i.available} onChange={v => run(async () => { await patch(`/items/${i.id}/available`, { available: v }); reload(); })} />
+                <button className="btn sm" onClick={() => setEdit(i)} aria-label={`Edit ${i.name}`}><Icon name="edit" /></button>
+              </motion.div>))}</div>
             {!items.length && <div className="empty">No dishes here yet</div>}
           </div>
         </div>

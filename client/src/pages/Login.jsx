@@ -4,7 +4,7 @@ import { useAuth } from '../auth.jsx';
 import { Icon } from '../components/icons.jsx';
 import { initials } from '../util.js';
 import { AnimatePresence, motion } from 'motion/react';
-import { Stagger, itemV } from '../components/motion.jsx';
+import { Stagger, itemV, hover } from '../components/motion.jsx';
 import './login.css';
 
 export default function Login() {
@@ -53,7 +53,7 @@ export default function Login() {
           {err && <p className="err" style={{ marginTop: 12 }}>{err}</p>}
           {staff && <Stagger className="lg-staff">
             {staff.map(u => (
-              <motion.button variants={itemV} whileHover={{ y: -4 }} whileTap={{ scale: .96 }} key={u.id} onClick={() => { setSel(u); setPin(''); setErr(''); }}>
+              <motion.button variants={itemV} whileHover={hover({ y: -4 })} whileTap={{ scale: .96 }} key={u.id} onClick={() => { setSel(u); setPin(''); setErr(''); }}>
                 <span className="av">{initials(u.name)}</span><b>{u.name}</b><small>{u.role}</small>
               </motion.button>
             ))}

@@ -8,7 +8,7 @@ import { Top } from '../components/Layout.jsx';
 import { Icon } from '../components/icons.jsx';
 import { useAction } from '../components/ui.jsx';
 import { motion, AnimatePresence } from 'motion/react';
-import { AnimatedNumber, Seg, Skeleton, Stagger, itemV } from '../components/motion.jsx';
+import { AnimatedNumber, Seg, Skeleton, Stagger, itemV, hover } from '../components/motion.jsx';
 import { since, minutesSince } from '../util.js';
 import './tables.css';
 
@@ -99,7 +99,7 @@ function TableCard({ t, parcel, now, onClick }) {
   const s = STATUS[t.status];
   const free = t.status === 'free';
   return (
-    <motion.button variants={itemV} layout="position" whileHover={{ y: -4 }} whileTap={{ scale: .97 }} className={`tc ${t.status}`} onClick={onClick}>
+    <motion.button variants={itemV} layout="position" whileHover={hover({ y: -4 })} whileTap={{ scale: .97 }} className={`tc ${t.status}`} onClick={onClick}>
       {t.status === 'running' && <span className="tc-glow" />}
       <div className="row between"><span className="n">{t.name}</span><span className={'badge ' + s.cls}>{parcel && t.status === 'running' ? 'Packing' : s.label}</span></div>
       {free ? <>
