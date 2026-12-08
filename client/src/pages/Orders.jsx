@@ -45,7 +45,7 @@ export default function Orders() {
             <motion.button key={o.id} className="mrow" onClick={() => setOpen(o.id)} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 15) * .02 }}>
               <span className="mrow-ic">{tableLabel(o)}</span>
               <span className="mrow-main"><b>{o.bill_no ? `Bill ${billNo(o.bill_no)}` : 'Not billed yet'}</b>
-                <small>{clock(o.paid_at || o.created_at)} · {o.item_count} {o.item_count === 1 ? 'item' : 'items'}{o.modes ? ' · ' + o.modes.toUpperCase() : ''}{o.waiter ? ' · ' + o.waiter : ''}</small></span>
+                <small>{clock(o.paid_at || o.created_at)} · {o.item_count} {o.item_count === 1 ? 'item' : 'items'}{o.modes ? ' · ' + o.modes.toUpperCase().replace(/,/g, ' + ') : ''}{o.waiter ? ' · ' + o.waiter : ''}</small></span>
               <span className="mrow-end"><b>{rs(o.total)}</b><span className={'badge ' + ST[o.status][1]}>{ST[o.status][0]}</span></span>
             </motion.button>))}</div></>}
       </div>

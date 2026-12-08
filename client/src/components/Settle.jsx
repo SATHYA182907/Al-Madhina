@@ -67,7 +67,9 @@ export default function SettleModal({ order: liveOrder, settings, onClose, onDon
       {mode === 'split' && <div className="stack" style={{ marginTop: 14 }}>
         {['cash', 'upi', 'card'].map(k => <label key={k} className="row"><span style={{ width: 60, fontWeight: 600, textTransform: 'uppercase', fontSize: 12.5 }}>{k}</span>
           <input type="number" inputMode="decimal" value={split[k]} onChange={e => setSplit({ ...split, [k]: e.target.value })}
-            onFocus={() => { if (!split[k] && splitSum < total) setSplit({ ...split, [k]: String(Math.round((total - splitSum) * 100) / 100) }); }} /></label>)}
+            placeholder={splitSum < total ? String(Math.round((total - (splitSum - (Number(split[k]) || 0))) * 100) / 100) : '0'} />
+          {splitSum < total && <button type="button" className="chip" style={{ flex: 'none' }}
+            onClick={() => setSplit({ ...split, [k]: String(Math.round((total - (splitSum - (Number(split[k]) || 0))) * 100) / 100) })}>Rest</button>}</label>)}
         <p className={Math.abs(splitSum - total) < 0.01 ? 'muted' : 'err'}>Entered {rs(splitSum)} of {rs(total)}{splitSum < total ? ` · ${rs(total - splitSum)} left` : splitSum > total ? ` · ${rs(splitSum - total)} too much` : ' ✓'}</p>
       </div>}
 

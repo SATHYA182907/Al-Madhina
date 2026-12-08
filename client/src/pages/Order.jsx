@@ -248,7 +248,7 @@ function Line({ l, editable, onQty, onNote, canVoid, onVoid }) {
       initial={{ opacity: 0, x: 28, height: 0 }} animate={{ opacity: 1, x: 0, height: 'auto' }} exit={{ opacity: 0, x: -28, height: 0, paddingTop: 0, paddingBottom: 0 }}
       transition={{ duration: .28, ease: [.22, 1, .36, 1] }}>
       <div className="n">{l.name}{l.is_parcel ? <span className="badge b-amber" style={{ marginLeft: 6 }}>Parcel</span> : null}
-        {(l.note || editable) && <small onClick={editable ? onNote : undefined} className={editable ? 'clickable' : ''}>{l.note ? `» ${l.note}` : '+ note'}</small>}
+        {editable ? <button type="button" className="note-btn" onClick={onNote}>{l.note ? `» ${l.note}` : '+ note'}</button> : l.note && <small>» {l.note}</small>}
         {l.void ? <small>Void: {l.void_reason}</small> : null}</div>
       {editable ? <div className="qty"><motion.button whileTap={{ scale: .8 }} onClick={() => onQty(l.qty - 1)} aria-label="Less"><Icon name="minus" size={14} /></motion.button><b><Pop k={l.qty}>{l.qty}</Pop></b><motion.button whileTap={{ scale: .8 }} onClick={() => onQty(l.qty + 1)} aria-label="More"><Icon name="plus" size={14} /></motion.button></div>
         : <span className="x">×{l.qty}</span>}

@@ -26,7 +26,9 @@ export default function Reports() {
   const [type, setType] = useState('daily');
   const [from, setFrom] = useState(today(-6));
   const [to, setTo] = useState(today());
-  const [data] = useData(`/reports/${type}?from=${from}&to=${to}`);
+  const url = `/reports/${type}?from=${from}&to=${to}`;
+  const [loaded, , , , loadedUrl] = useData(url);
+  const data = loaded && loadedUrl.split('?')[0] === url.split('?')[0] ? loaded : null; // never show one report's data in another's layout
   const R = REPORTS[type];
   const rows = data?.rows || [];
   const fmt = (c, v) => (v == null ? '' : c.fmt ? c.fmt(v) : c.money ? rs(v) : v);

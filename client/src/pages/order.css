@@ -36,7 +36,8 @@
 .ln { overflow: hidden; display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #F3EDE5; }
 .ln .n { flex: 1; font-size: 13.5px; font-weight: 600; min-width: 0; }
 .ln .n small { display: block; font-size: 11.5px; color: var(--orange-d); font-weight: 500; margin-top: 1px; }
-.ln .n small.clickable { cursor: pointer; }
+.ln .n .note-btn { display: block; font-size: 11.5px; color: var(--orange-d); font-weight: 600; padding: 3px 0 0; text-align: left; }
+@media (max-width: 900px) { .ln .n .note-btn { font-size: 12.5px; padding: 6px 10px 6px 0; margin: -2px 0 -6px; } }
 .ln .qty { display: flex; align-items: center; border: 1px solid var(--line2); border-radius: 9px; height: 32px; background: #fff; }
 .ln .qty b { width: 26px; text-align: center; font-size: 13.5px; }
 .ln .qty button { width: 30px; height: 30px; display: grid; place-items: center; color: var(--orange-d); }
