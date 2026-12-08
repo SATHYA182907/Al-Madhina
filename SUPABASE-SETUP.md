@@ -80,6 +80,15 @@ $env:DATABASE_URL="postgresql://…:6543/postgres"; npm run db:restore -- almadi
   - Vercel's free plan is meant for non-commercial use, so a business may be asked to move to Vercel Pro.
 - **Security:** the POS turns on Supabase's Row Level Security for every table, so the public key that the screens use for live updates cannot read the data. Do not turn it off. Staff PINs lock out after repeated wrong attempts, with a longer wait each time.
 
+## Problems
+
+| What you see | Fix |
+|---|---|
+| Build log says `no such file or directory, open '/vercel/path0/client/client/package.json'` | **Root Directory** is set to `client`. Clear it (Settings → Build and Deployment), save, and redeploy. |
+| Login page says "The POS server is not running at this address" | Same cause: Root Directory must be empty, and Framework Preset must be **Other**. |
+| "Cannot reach the database" | `DATABASE_URL` is wrong or missing. Use the **Transaction pooler** string (port 6543) with the current password, then redeploy. |
+| Kitchen screen does not update by itself (it still refreshes every 15 seconds) | `SUPABASE_URL` / `SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` are missing or wrong. Fix them, redeploy, then log out and back in on each device. |
+
 ## Moving back to one shop computer later
 
 1. Download a backup (**Settings → Backups → Download a copy**).
