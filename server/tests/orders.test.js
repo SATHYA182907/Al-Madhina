@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openDb } from '../db.js';
+import { freshDb } from './helpers.js';
 import { createApp } from '../app.js';
 import { computeTotals } from '../orders.js';
 
@@ -22,7 +22,7 @@ test('discounts and voided lines', () => {
 });
 
 async function server() {
-  const db = openDb(':memory:');
+  const db = await freshDb();
   const events = [];
   const srv = createApp(db, e => events.push(e)).listen(0);
   await new Promise(r => srv.once('listening', r));
@@ -36,7 +36,7 @@ async function server() {
 }
 
 test('full table flow: order, KOT, split bill, settle', async () => {
-  const { srv, call, loginAs, events } = await server();
+  const { db, srv, call, loginAs, events } = await server();
   try {
     assert.equal((await call(null, 'POST', '/api/auth/login', { user_id: 2, pin: '0000' })).status, 401);
     const cashier = await loginAs(2, '1111'), waiter = await loginAs(3, '2222'), kitchen = await loginAs(4, '3333');
@@ -87,11 +87,11 @@ test('full table flow: order, KOT, split bill, settle', async () => {
     assert.equal(day.cash, 300);
     assert.equal(day.upi, 162);
     assert.equal((await call(cashier, 'GET', '/api/reports/daily')).status, 403, 'cashier cannot see full reports');
-  } finally { srv.close(); }
+  } finally { srv.close(); await db.close(); }
 });
 
 test('cancel rules and parcel slots', async () => {
-  const { srv, call, loginAs } = await server();
+  const { db, srv, call, loginAs } = await server();
   try {
     const cashier = await loginAs(2, '1111'), owner = await loginAs(1, '1234');
     const p = (await call(cashier, 'POST', '/api/parcel', {})).body;
@@ -104,5 +104,63 @@ test('cancel rules and parcel slots', async () => {
     assert.equal((await call(owner, 'POST', `/api/orders/${p.id}/cancel`, {})).status, 400, 'reason needed');
     assert.equal((await call(owner, 'POST', `/api/orders/${p.id}/cancel`, { reason: 'Customer left' })).body.status, 'cancelled');
     assert.equal((await call(cashier, 'POST', `/api/orders/${p2.id}/cancel`, {})).body.status, 'cancelled', 'empty order cancels freely');
-  } finally { srv.close(); }
+  } finally { srv.close(); await db.close(); }
+});
+
+test('reports, dashboard, orders list and menu edits run on Postgres', async () => {
+  const { db, srv, call, loginAs } = await server();
+  try {
+    const owner = await loginAs(1, '1234');
+    const a = (await call(owner, 'POST', '/api/tables/2/open', {})).body;
+    await call(owner, 'POST', `/api/orders/${a.id}/items`, { items: [{ item_id: 3, qty: 2, note: 'less spicy' }, { item_id: 5, qty: 1, is_parcel: true }] });
+    await call(owner, 'POST', `/api/orders/${a.id}/discount`, { type: 'percent', value: 10 });
+    const s = (await call(owner, 'POST', `/api/orders/${a.id}/settle`, { payments: [{ mode: 'card', amount: (await call(owner, 'GET', `/api/orders/${a.id}`)).body.total }] }));
+    assert.equal(s.status, 200, JSON.stringify(s.body));
+    for (const r of ['daily', 'items', 'categories', 'payments', 'gst', 'waiters', 'voids', 'expenses', 'dayclose']) {
+      const res = await call(owner, 'GET', `/api/reports/${r}`);
+      assert.equal(res.status, 200, `${r}: ${JSON.stringify(res.body)}`);
+    }
+    const daily = (await call(owner, 'GET', '/api/reports/daily')).body;
+    assert.equal(daily.rows.length, 1);
+    assert.equal(daily.rows[0].card, s.body.order.total);
+    const d = (await call(owner, 'GET', '/api/dashboard')).body;
+    assert.equal(d.totals.bills, 1);
+    assert.equal(typeof d.totals.bills, 'number', 'counts come back as numbers');
+    assert.equal(d.recent[0].modes, 'card');
+    assert.equal((await call(owner, 'GET', '/api/orders?status=paid')).body.length, 1);
+    assert.equal((await call(owner, 'GET', `/api/orders?q=${s.body.order.bill_no}`)).body.length, 1);
+    const item = (await call(owner, 'POST', '/api/items', { category_id: 1, name: 'Test Dish', price: 99 })).body;
+    assert.equal(item.price, 99);
+    assert.equal((await call(owner, 'PATCH', `/api/items/${item.id}/available`, { available: false })).body.available, 0);
+    assert.equal((await call(owner, 'GET', '/api/orders/abc')).status, 404);
+    const st = (await call(owner, 'PUT', '/api/settings', { gst_rate: '50' }));
+    assert.equal(st.status, 400);
+    assert.equal((await call(owner, 'GET', '/api/settings')).body.gst_rate, '5', 'bad settings are not saved');
+  } finally { srv.close(); await db.close(); }
+});
+
+test('wrong PINs lock the user out, a correct PIN after the wait works', async () => {
+  const { db, srv, call } = await server();
+  try {
+    for (let i = 0; i < 5; i++) assert.equal((await call(null, 'POST', '/api/auth/login', { user_id: 2, pin: '0000' })).status, 401);
+    assert.equal((await call(null, 'POST', '/api/auth/login', { user_id: 2, pin: '1111' })).status, 429, 'locked even with the right PIN');
+    await db.run('UPDATE login_failures SET at = at - 61000');
+    assert.equal((await call(null, 'POST', '/api/auth/login', { user_id: 2, pin: '1111' })).status, 200);
+  } finally { srv.close(); await db.close(); }
+});
+
+test('two bills at the same moment get different bill numbers', async () => {
+  const { db, srv, call, loginAs } = await server();
+  try {
+    const c = await loginAs(2, '1111');
+    const ids = [];
+    for (const t of [1, 2, 3, 5]) {
+      const o = (await call(c, 'POST', `/api/tables/${t}/open`, {})).body;
+      await call(c, 'POST', `/api/orders/${o.id}/items`, { items: [{ item_id: 1, qty: 1 }] });
+      ids.push(o.id);
+    }
+    const res = await Promise.all(ids.map(id => call(c, 'POST', `/api/orders/${id}/bill`, {})));
+    const nos = res.map(r => r.body.order.bill_no).sort();
+    assert.deepEqual(nos, [1, 2, 3, 4]);
+  } finally { srv.close(); await db.close(); }
 });

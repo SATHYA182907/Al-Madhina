@@ -1,5 +1,7 @@
 # Setting up the POS at the shop
 
+This guide runs the POS on **one computer in the shop**, with no internet needed. To run it online instead (Supabase + Vercel, one web link for every device), see [SUPABASE-SETUP.md](SUPABASE-SETUP.md).
+
 The POS runs on **one computer in the shop** (the billing PC). Waiters' phones and the kitchen screen open it in the browser over the **shop Wi-Fi**. It costs nothing, and billing keeps working even when the internet is down.
 
 The steps below are for a **Windows** billing PC.
@@ -53,7 +55,7 @@ While the POS is running it saves a full copy every hour, one file per day, and 
    ```
 4. Restart the POS. **Settings → Backups** now shows the Google Drive folder, and every backup is uploaded automatically.
 
-**Restore a backup:** close the POS window. In the `data` folder, replace `almadina.db` with the backup file (renamed to `almadina.db`), then start the POS again.
+**Restore a backup** (replaces everything): close the POS window, open a terminal in the POS folder and run `npm run db:restore -- "data\backups\almadina-2026-12-08.json.gz"` (use the file you want), type `YES`, then start the POS again.
 
 ## 7. Owner checking sales from home (optional, free)
 

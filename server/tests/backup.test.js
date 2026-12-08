@@ -3,25 +3,36 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import Database from 'better-sqlite3';
+import { freshDb } from './helpers.js';
 import { openDb } from '../db.js';
-import { backupNow, listBackups } from '../backup.js';
+import { backupNow, exportAll, importAll, listBackups, pack, unpack } from '../backup.js';
 
-test('backup writes a readable copy and keeps one file per day', async () => {
+test('backup to a folder, one file per day', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'almadina-bk-'));
-  process.env.BACKUP_DIR = path.join(dir, 'backups');
+  process.env.BACKUP_DIR = dir;
+  const db = await freshDb();
   try {
-    const db = openDb(path.join(dir, 'pos.db'));
-    db.prepare("INSERT INTO expenses (date, category, amount, note, user_id) VALUES ('2026-01-01', 'Gas', 950, 'x', 1)").run();
-    const file = await backupNow(db);
-    await backupNow(db); // same day: overwritten, not duplicated
-    assert.equal(listBackups(db).length, 1);
-    const copy = new Database(file, { readonly: true });
-    assert.equal(copy.prepare('SELECT amount FROM expenses').get().amount, 950);
-    assert.ok(copy.prepare('SELECT COUNT(*) n FROM users').get().n >= 4);
-    copy.close(); db.close();
-  } finally {
-    delete process.env.BACKUP_DIR;
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+    await backupNow(db); await backupNow(db);
+    const { files } = await listBackups();
+    assert.equal(files.length, 1);
+    const data = unpack(fs.readFileSync(path.join(dir, files[0].name)));
+    assert.equal(data.tables.users.length, 4);
+    assert.equal(data.tables.sessions, undefined, 'logins are not backed up');
+  } finally { delete process.env.BACKUP_DIR; await db.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('restore replaces the data and new rows continue after the restored ids', async () => {
+  const a = await openDb({ url: '', dir: ':memory:' }), b = await freshDb();
+  try {
+    await a.run("INSERT INTO expenses (date, category, amount, note, user_id) VALUES ('2026-01-01', 'Gas', 950, 'x', 1)");
+    await a.run("UPDATE items SET price = 999 WHERE id = 1");
+    const data = unpack(pack(await exportAll(a)));
+    await b.run("INSERT INTO expenses (date, category, amount, note, user_id) VALUES ('2026-02-02', 'Other', 1, 'y', 1)");
+    const counts = await importAll(b, data);
+    assert.equal(counts.items, data.tables.items.length);
+    assert.equal((await b.get('SELECT price FROM items WHERE id = 1')).price, 999);
+    assert.deepEqual((await b.all('SELECT amount FROM expenses')).map(r => r.amount), [950]);
+    const { id } = await b.get("INSERT INTO items (category_id, name, price) VALUES (1, 'New', 10) RETURNING id");
+    assert.equal(id, data.tables.items.length + 1);
+  } finally { await a.close(); await b.close(); }
 });

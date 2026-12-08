@@ -26,35 +26,41 @@ export function can(user, perm) {
   return !!user && (ROLES[user.role] || []).includes(perm);
 }
 
-export function userFromToken(db, token) {
-  if (!token) return null;
-  return db.prepare(`SELECT u.id, u.name, u.role FROM sessions s JOIN users u ON u.id = s.user_id
-    WHERE s.token = ? AND u.active = 1`).get(token) || null;
+export async function userFromToken(db, token) {
+  if (!token || typeof token !== 'string' || token.length > 100) return null;
+  return (await db.get(`SELECT u.id, u.name, u.role FROM sessions s JOIN users u ON u.id = s.user_id
+    WHERE s.token = ? AND u.active = 1`, [token])) || null;
 }
 
-// Simple lockout: 5 wrong PINs for a user locks that user for 60 seconds.
-const failures = new Map();
+// Wrong-PIN lockout, stored in the database so it holds across servers.
+// After 5 wrong PINs the user is locked for 1 minute; every further 5 doubles the wait (up to 24 hours).
+// A correct PIN clears it.
+const lockMs = count => (count < 5 ? 0 : Math.min(60_000 * 2 ** (Math.floor(count / 5) - 1), 24 * 3600_000));
+const waitText = ms => (ms >= 3600_000 ? `${Math.ceil(ms / 3600_000)} hour(s)` : ms >= 60_000 ? `${Math.ceil(ms / 60_000)} minute(s)` : 'a minute');
 
-export function login(db, userId, pin) {
-  const f = failures.get(userId);
-  if (f && f.count >= 5 && Date.now() - f.at < 60_000) return { error: 'Too many wrong PINs. Try again in a minute.', status: 429 };
-  const user = db.prepare('SELECT * FROM users WHERE id = ? AND active = 1').get(userId);
-  if (!user || !verifyPin(pin, user.pin_hash)) {
-    const n = f && Date.now() - f.at < 60_000 ? f.count + 1 : 1;
-    failures.set(userId, { count: n, at: Date.now() });
+export async function login(db, userId, pin) {
+  if (!Number.isInteger(userId)) return { error: 'Choose your name', status: 400 };
+  const user = await db.get('SELECT * FROM users WHERE id = ? AND active = 1', [userId]);
+  if (!user) return { error: 'Wrong PIN', status: 401 };
+  const f = await db.get('SELECT count, at FROM login_failures WHERE user_id = ?', [userId]);
+  const wait = f ? f.at + lockMs(f.count) - Date.now() : 0;
+  if (wait > 0) return { error: `Too many wrong PINs. Try again in ${waitText(wait)}.`, status: 429 };
+  if (!verifyPin(pin, user.pin_hash)) {
+    await db.run(`INSERT INTO login_failures (user_id, count, at) VALUES (?, 1, ?)
+      ON CONFLICT (user_id) DO UPDATE SET count = login_failures.count + 1, at = excluded.at`, [userId, Date.now()]);
     return { error: 'Wrong PIN', status: 401 };
   }
-  failures.delete(userId);
+  await db.run('DELETE FROM login_failures WHERE user_id = ?', [userId]);
   const token = crypto.randomBytes(24).toString('hex');
-  db.prepare('INSERT INTO sessions (token, user_id) VALUES (?, ?)').run(token, user.id);
+  await db.run('INSERT INTO sessions (token, user_id) VALUES (?, ?)', [token, user.id]);
   return { token, user: { id: user.id, name: user.name, role: user.role } };
 }
 
 export function authMiddleware(db) {
-  return (req, res, next) => {
+  return async (req, res, next) => {
     const h = req.headers.authorization || '';
     const token = h.startsWith('Bearer ') ? h.slice(7) : null;
-    req.user = userFromToken(db, token);
+    req.user = await userFromToken(db, token);
     req.token = token;
     if (!req.user) return res.status(401).json({ error: 'Please log in' });
     next();

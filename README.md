@@ -2,7 +2,18 @@
 
 Restaurant point-of-sale for **Al Madina, Mandi & Grill Expert**. It covers table management, billing, the waiter ordering app, the kitchen display and the owner's reports.
 
-One computer in the shop runs the server. Every other device (the counter PC, waiters' phones, the kitchen screen) opens it in a web browser over the shop Wi-Fi, and all screens update live.
+It can run in two ways, from the same code:
+
+| | Online: **Supabase + Vercel** | **One shop computer** |
+|---|---|---|
+| Guide | [SUPABASE-SETUP.md](SUPABASE-SETUP.md) | [SHOP-SETUP.md](SHOP-SETUP.md) |
+| Devices open | your Vercel link, from anywhere | the shop PC's address, on the shop Wi-Fi |
+| Database | Supabase Postgres (`DATABASE_URL`) | Postgres built in, stored in `data/pgdata` |
+| Live updates | Supabase Realtime | Socket.IO |
+| Backups | nightly, to Supabase Storage | hourly, to `data/backups` (or a Google Drive folder) |
+| Needs internet to bill | yes | no |
+
+All screens update live.
 
 | Screen | Who uses it | What it does |
 |---|---|---|
@@ -32,9 +43,7 @@ Once something has been sent to the kitchen, only an owner or manager can void i
 
 ## First-time setup (shop computer)
 
-**Step-by-step guide for the shop's Windows PC, with double-click install and start files: [SHOP-SETUP.md](SHOP-SETUP.md).** The steps below are the same thing done by hand, on any OS.
-
-The POS needs a long-running server with a local database. It does not run on static or serverless hosts such as Vercel or Netlify: there, the screens load but every login fails.
+**Online with Supabase + Vercel: follow [SUPABASE-SETUP.md](SUPABASE-SETUP.md).** For one shop computer, there is a step-by-step guide for a Windows PC, with double-click install and start files, in [SHOP-SETUP.md](SHOP-SETUP.md). The steps below are the shop-computer setup done by hand, on any OS.
 
 1. Install **Node.js 20 or newer** from <https://nodejs.org> (LTS).
 2. Copy this folder to the computer, open a terminal in it and run:
@@ -76,9 +85,12 @@ The starter menu uses **placeholder prices**. Update them under **Menu** before 
 
 ## Backups
 
-All data is in one file: `data/almadina.db`. While the POS runs it saves a copy every hour to `data/backups/almadina-YYYY-MM-DD.db` (one file per day, last 30 days kept). **Settings → Backups** shows them and has **Back up now** and **Download a copy**.
+A backup is the whole database as one gzipped JSON file, `almadina-YYYY-MM-DD.json.gz`. **Settings → Backups** shows them and has **Back up now** and **Download a copy**.
 
-For an off-site copy, point the backups at a Google Drive for desktop folder. Either put the folder path in a `backup-folder.txt` file in the POS folder (read by `windows/Start POS.bat`), or set `BACKUP_DIR`. To restore, stop the POS, replace `data/almadina.db` with a backup file and start again.
+- **Online (Supabase + Vercel):** Vercel Cron saves one every night to the private Supabase Storage bucket `pos-backups`, and the last 30 are kept.
+- **Shop computer:** a copy is saved every hour to `data/backups`. For an off-site copy, put a Google Drive for desktop folder path in `backup-folder.txt` (read by `windows/Start POS.bat`), or set `BACKUP_DIR`.
+
+To restore (this replaces everything), stop the POS and run `npm run db:restore -- <backup file>`. It restores into `DATABASE_URL` when that is set, otherwise into the database on this computer. A backup from one setup can be restored into the other, which is how you move between them.
 
 ## Demo data
 
@@ -110,16 +122,33 @@ server/
   app.js        REST API and role checks
   orders.js     tables, orders, KOTs, split bills, totals, payments
   reports.js    dashboard & reports
-  db.js         SQLite schema + starter data (tables, menu, staff)
+  db.js         Postgres schema + starter data (tables, menu, staff)
   auth.js       PIN login, sessions, roles
   demo.js       sample data generator
-  backup.js     hourly backups
+  pg.js         database connection (Supabase/Postgres, or built-in Postgres)
+  realtime.js   live updates through Supabase Realtime
+  backup.js     backups (Supabase Storage or a folder), export / import
+  restore.js    npm run db:restore
+  time.js       shop-local time (servers may run in UTC)
   tests/        node:test suites
+api/index.js    Vercel serverless entry point (all /api requests)
+vercel.json     Vercel build, routes, region (Mumbai) and nightly backup
 client/         React (Vite) web app used on every device
 windows/        double-click install / start / auto-start files for the shop PC
 ```
 
-Settings you can change with environment variables: `PORT` (default 3000), `DATA_DIR` (default `./data`), `DB_FILE`, `BACKUP_DIR` (default `data/backups`), `BACKUP_KEEP` (days of backups to keep, default 30) and `AUTO_BACKUP=0` to turn the hourly backup off.
+Environment variables:
+
+| Variable | Used for |
+|---|---|
+| `DATABASE_URL` | Postgres / Supabase connection string (Supabase: the Transaction pooler string). Not set: built-in database in `DATA_DIR/pgdata`. |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Live updates through Supabase Realtime, and backups to Supabase Storage |
+| `CRON_SECRET` | Protects the nightly backup URL (Vercel Cron sends it automatically) |
+| `SHOP_TZ` | Shop time zone for bill times and "today" (default `Asia/Kolkata`) |
+| `PORT` | Shop-computer server port (default 3000) |
+| `DATA_DIR`, `BACKUP_DIR`, `BACKUP_KEEP`, `AUTO_BACKUP=0` | Shop computer: data folder (default `./data`), backup folder, days of backups kept (default 30), turn hourly backups off |
+
+`npm test` runs on the built-in Postgres. To run the same tests against a real Postgres server, use `TEST_DATABASE_URL=postgres://… node --test --test-concurrency=1 server/tests/*.test.js`. That database is wiped.
 
 ## Not built yet (next phase)
 
