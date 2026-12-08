@@ -83,7 +83,36 @@ a { color: inherit; text-decoration: none; }
   .mnav .nav-active::before { display: none; }
   .mnav svg { width: 21px; height: 21px; }
   .hide-m { display: none !important; }
+  .main { padding-bottom: 0; }
+  .mnav .more-on { color: var(--orange-d); }
+  /* segmented tabs: one line that scrolls sideways instead of wrapping */
+  div.tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  div.tabs button { white-space: nowrap; flex: none; }
+  .top-t { flex: 1 1 130px; }
+  .top .sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .top .tabs { order: 5; flex-basis: 100%; }
+  .m-full { width: 100% !important; }
+  .rp-range { gap: 8px; }
+  .rp-range label { flex: 1 1 140px; } .rp-range input { width: 100% !important; min-width: 0; }
+  table.t td, table.t th { padding: 10px 9px; }
 }
+@media (max-width: 600px) {
+  .hide-s { display: none !important; }
+  div.grid2 { grid-template-columns: 1fr; }
+  table.t td { white-space: nowrap; }
+  table.t td:first-child { white-space: normal; min-width: 130px; }
+}
+/* "More" sheet on phones */
+.msheet-bg { position: fixed; inset: 0; background: rgba(40, 25, 10, .35); z-index: 40; }
+.msheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; background: #fff; border-radius: 22px 22px 0 0; padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -20px 50px -20px rgba(80, 50, 10, .35); }
+.msheet .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line2); margin: 2px auto 12px; }
+.msheet .me { margin: 0 0 12px; }
+.msheet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.msheet-grid a, .msheet-grid button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px; border-radius: 14px; background: var(--bg2); border: 1px solid var(--line); font-size: 12.5px; font-weight: 650; color: var(--ink2); }
+.msheet-grid a.active { background: var(--grad-soft); border-color: #FBD7AC; color: var(--orange-d); }
+.msheet-grid svg { width: 22px; height: 22px; }
+.msheet-grid .out { color: var(--red-ink); }
 @media (min-width: 901px) { .show-m { display: none !important; } }
 
 /* ============ UI ============ */

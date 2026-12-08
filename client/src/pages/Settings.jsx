@@ -118,10 +118,10 @@ function Staff() {
   return <>
     <div className="row" style={{ marginBottom: 14 }}><button className="btn pri" onClick={() => setEdit({ name: '', role: 'waiter', pin: '', active: 1 })}><Icon name="plus" />Add staff</button></div>
     <div className="card tscroll"><table className="t">
-      <thead><tr><th>Name</th><th>Role</th><th>Can do</th><th>Status</th><th /></tr></thead>
+      <thead><tr><th>Name</th><th>Role</th><th className="hide-s">Can do</th><th>Status</th><th /></tr></thead>
       <tbody>{list.map(u => <tr key={u.id} style={!u.active ? { opacity: .5 } : null}>
         <td><b>{u.name}</b>{u.id === user.id && <span className="muted"> (you)</span>}</td><td style={{ textTransform: 'capitalize' }}>{u.role}</td>
-        <td className="muted" style={{ fontSize: 12.5 }}>{ROLE_INFO[u.role]}</td>
+        <td className="muted hide-s" style={{ fontSize: 12.5 }}>{ROLE_INFO[u.role]}</td>
         <td>{u.active ? <span className="badge b-green">Active</span> : <span className="badge b-gray">Disabled</span>}</td>
         <td className="r"><button className="btn sm" onClick={() => setEdit({ ...u, pin: '' })}><Icon name="edit" />Edit</button></td></tr>)}</tbody>
     </table></div>

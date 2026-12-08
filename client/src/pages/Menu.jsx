@@ -38,21 +38,21 @@ export default function Menu() {
         </nav>
         <div>
           <div className="row wrap" style={{ marginBottom: 12 }}>
-            <div className="search" style={{ width: 300 }}><Icon name="search" /><input placeholder="Search all dishes" value={q} onChange={e => setQ(e.target.value)} /></div>
+            <div className="search m-full" style={{ width: 300 }}><Icon name="search" /><input placeholder="Search all dishes" value={q} onChange={e => setQ(e.target.value)} /></div>
             {!s && menu.categories.find(x => x.id === c) && <button className="btn sm" onClick={() => setEditCat(menu.categories.find(x => x.id === c))}><Icon name="edit" />Edit category</button>}
             {!s && <span className="muted" style={{ fontSize: 12.5 }}>KOTs go to: <b>{stationName(menu.categories.find(x => x.id === c)?.station)}</b></span>}
           </div>
           <div className="card tscroll">
             <table className="t">
-              <thead><tr><th>Dish</th><th>Code</th>{s && <th>Category</th>}<th className="r">Price</th><th>In stock</th><th>Shown</th><th /></tr></thead>
+              <thead><tr><th>Dish</th><th className="hide-s">Code</th>{s && <th>Category</th>}<th className="r">Price</th><th>In stock</th><th className="hide-s">Shown</th><th /></tr></thead>
               <tbody key={s ? 'q' : c}>{items.map((i, n) => (
                 <motion.tr key={i.id} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: Math.min(n, 15) * .025 }} style={!i.active ? { opacity: .5 } : null}>
                   <td><div className="row" style={{ gap: 8 }}><Veg veg={i.is_veg} /><div><b>{i.name}</b>{i.description && <div className="muted" style={{ fontSize: 12 }}>{i.description}</div>}</div></div></td>
-                  <td>{i.code}</td>{s && <td>{catName(i.category_id)}</td>}
+                  <td className="hide-s">{i.code}</td>{s && <td>{catName(i.category_id)}</td>}
                   <td className="r"><b>{rs(i.price)}</b></td>
                   <td><Toggle on={!!i.available} onChange={v => run(async () => { await patch(`/items/${i.id}/available`, { available: v }); reload(); })} /></td>
-                  <td>{i.active ? <span className="badge b-green">On menu</span> : <span className="badge b-gray">Hidden</span>}</td>
-                  <td className="r"><button className="btn sm" onClick={() => setEdit(i)}><Icon name="edit" />Edit</button></td>
+                  <td className="hide-s">{i.active ? <span className="badge b-green">On menu</span> : <span className="badge b-gray">Hidden</span>}</td>
+                  <td className="r"><button className="btn sm" onClick={() => setEdit(i)} aria-label={`Edit ${i.name}`}><Icon name="edit" /><span className="hide-s">Edit</span></button></td>
                 </motion.tr>))}</tbody>
             </table>
             {!items.length && <div className="empty">No dishes here yet</div>}

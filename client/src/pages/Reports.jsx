@@ -42,7 +42,7 @@ export default function Reports() {
       <div className="rp">
         <nav className="card rp-list no-print">{Object.entries(REPORTS).map(([k, r]) => <button key={k} className={type === k ? 'on' : ''} onClick={() => setType(k)}>{type === k && <motion.span layoutId="rp-active" className="pill" transition={spring} />}{r.name}</button>)}</nav>
         <div style={{ minWidth: 0 }}>
-          <div className="row wrap no-print" style={{ marginBottom: 14 }}>
+          <div className="row wrap no-print rp-range" style={{ marginBottom: 14 }}>
             <label className="row" style={{ gap: 6 }}>From<input type="date" value={from} max={to} onChange={e => e.target.value && setFrom(e.target.value)} style={{ width: 150 }} /></label>
             <label className="row" style={{ gap: 6 }}>To<input type="date" value={to} min={from} max={today()} onChange={e => e.target.value && setTo(e.target.value)} style={{ width: 150 }} /></label>
             {PRESETS.map(([l, a, b]) => <button key={l} className={'chip' + (from === today(a) && to === today(b) ? ' on-chip' : '')} onClick={() => { setFrom(today(a)); setTo(today(b)); }}>{l}</button>)}

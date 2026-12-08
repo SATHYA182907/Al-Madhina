@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { NavLink, useLocation, useOutlet } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Page, spring } from './motion.jsx';
@@ -61,13 +62,44 @@ export default function Layout() {
           <Page key={section}>{outlet}</Page>
         </AnimatePresence>
       </div>
-      <nav className="mnav">
-        {NAV.filter(n => n.mobile && can(n.perm)).map(n => <NavLink key={n.to} to={n.to}>{({ isActive }) => <>
-          {isActive && <motion.span layoutId="mnav-active" className="nav-active" transition={spring} />}<Icon name={n.icon} />{n.label}</>}</NavLink>)}
-        <button onClick={signOut}><Icon name="logout" />Log out</button>
-      </nav>
+      <MobileNav user={user} can={can} signOut={signOut} pathname={pathname} />
     </div>
   );
+}
+
+/** Phone bottom bar: the main screens, plus "More" for everything else and logging out. */
+function MobileNav({ user, can, signOut, pathname }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [pathname]);
+  const pages = NAV.filter(n => n.to && can(n.perm));
+  const main = pages.filter(n => n.mobile).slice(0, 4);
+  const rest = pages.filter(n => !main.includes(n));
+  const restOn = rest.some(n => pathname.startsWith(n.to));
+  return <>
+    <nav className="mnav">
+      {main.map(n => <NavLink key={n.to} to={n.to}>{({ isActive }) => <>
+        {isActive && <motion.span layoutId="mnav-active" className="nav-active" transition={spring} />}<Icon name={n.icon} />{n.label}</>}</NavLink>)}
+      <button className={restOn ? 'more-on' : ''} onClick={() => setOpen(true)} aria-haspopup="dialog">
+        {restOn && <motion.span layoutId="mnav-active" className="nav-active" transition={spring} />}<Icon name="more" />More</button>
+    </nav>
+    <AnimatePresence>
+      {open && <>
+        <motion.div key="bg" className="msheet-bg" onClick={() => setOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+        <motion.div key="sheet" className="msheet" role="dialog" aria-label="More" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 420, damping: 38 }}
+          drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: .6 }} onDragEnd={(e, i) => { if (i.offset.y > 80 || i.velocity.y > 500) setOpen(false); }}>
+          <div className="grab" />
+          <div className="me">
+            <div className="av">{initials(user.name)}</div>
+            <div><b>{user.name}</b><span>{user.role}</span></div>
+          </div>
+          <div className="msheet-grid">
+            {rest.map(n => <NavLink key={n.to} to={n.to} onClick={() => setOpen(false)}><Icon name={n.icon} />{n.label}</NavLink>)}
+            <button className="out" onClick={signOut}><Icon name="logout" />Log out</button>
+          </div>
+        </motion.div>
+      </>}
+    </AnimatePresence>
+  </>;
 }
 
 /** Page header bar. */
@@ -75,7 +107,7 @@ export function Top({ title, sub, children, back }) {
   return (
     <header className="top">
       {back && <button className="btn sm" onClick={back} aria-label="Back" style={{ width: 36, height: 36, padding: 0 }}><Icon name="back" size={18} /></button>}
-      <div style={{ minWidth: 0 }}><h1>{title}</h1>{sub && <div className="sub">{sub}</div>}</div>
+      <div className="top-t" style={{ minWidth: 0 }}><h1>{title}</h1>{sub && <div className="sub">{sub}</div>}</div>
       <div className="grow" />
       {children}
     </header>

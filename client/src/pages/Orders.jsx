@@ -27,18 +27,18 @@ export default function Orders() {
     <div className="content">
       <div className="row wrap" style={{ marginBottom: 14 }}>
         <Seg id="ostatus" value={status} onChange={setStatus} options={[['', 'All'], ['paid', 'Paid'], ['open', 'Running'], ['billed', 'Bill printed'], ['cancelled', 'Cancelled']]} />
-        <div className="search" style={{ width: 280 }}><Icon name="search" /><input placeholder="Bill no, table or phone" value={q} onChange={e => setQ(e.target.value)} /></div>
+        <div className="search m-full" style={{ width: 280 }}><Icon name="search" /><input placeholder="Bill no, table or phone" value={q} onChange={e => setQ(e.target.value)} /></div>
       </div>
       <div className="card tscroll">
         {!rows ? <Skeleton rows={6} height={40} /> : !rows.length ? <div className="empty">No orders for this day</div> :
           <table className="t">
-            <thead><tr><th>Bill</th><th>Table</th><th>Status</th><th>Time</th><th>Waiter</th><th className="r">Items</th><th>Paid by</th><th className="r">Total</th></tr></thead>
+            <thead><tr><th>Bill</th><th>Table</th><th>Status</th><th>Time</th><th className="hide-s">Waiter</th><th className="r hide-s">Items</th><th className="hide-s">Paid by</th><th className="r">Total</th></tr></thead>
             <tbody>{rows.map((o, i) => (
               <motion.tr key={o.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 20) * .02 }} onClick={() => setOpen(o.id)} style={{ cursor: 'pointer' }}>
                 <td><b>{billNo(o.bill_no)}</b></td><td>{tableLabel(o)}</td>
                 <td><span className={'badge ' + ST[o.status][1]}>{ST[o.status][0]}</span></td>
-                <td>{clock(o.paid_at || o.created_at)}</td><td>{o.waiter || '—'}</td><td className="r">{o.item_count}</td>
-                <td style={{ textTransform: 'uppercase', fontSize: 12 }}>{o.modes || '—'}</td><td className="r"><b>{rs(o.total)}</b></td>
+                <td>{clock(o.paid_at || o.created_at)}</td><td className="hide-s">{o.waiter || '—'}</td><td className="r hide-s">{o.item_count}</td>
+                <td className="hide-s" style={{ textTransform: 'uppercase', fontSize: 12 }}>{o.modes || '—'}</td><td className="r"><b>{rs(o.total)}</b></td>
               </motion.tr>))}</tbody>
           </table>}
       </div>

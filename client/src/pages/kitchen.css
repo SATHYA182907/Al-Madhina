@@ -8,7 +8,7 @@
 .kds-tg input { width: 16px; height: 16px; accent-color: var(--orange); }
 .kds-clock { font-size: 24px; font-weight: 800; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .kds-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 300px; }
-.kds-board { padding: 18px 20px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; align-content: start; align-items: start; }
+.kds-board { grid-auto-rows: max-content; padding: 18px 20px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; align-content: start; align-items: start; }
 .kds-board .skel { grid-column: 1 / -1; }
 .kds-ready { border-left: 1px solid #CFEBDB; padding: 16px; overflow-y: auto; background: linear-gradient(180deg, #F1FAF4, #E8F6EE); display: flex; flex-direction: column; gap: 12px; }
 .kds-ready h2 { font-size: 12px; letter-spacing: .08em; color: var(--green-ink); }
@@ -44,8 +44,16 @@
 .kds-x { color: var(--ink2); background: #fff; border: 1px solid var(--line2); padding: 8px 12px; border-radius: 10px; font-weight: 650; font-size: 13px; box-shadow: var(--shadow-sm); }
 .kds-x:hover { border-color: #F7B977; color: var(--orange-d); }
 @media (max-width: 900px) {
-  .kds { position: static; min-height: 100%; }
-  .kds-body { grid-template-columns: 1fr; }
-  .kds-ready { border-left: 0; border-top: 1px solid #CFEBDB; }
+  .kds { position: static; flex: 1; min-height: 0; display: block; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .kds-top { position: sticky; top: 0; z-index: 3; min-height: 0; padding: 10px 14px; gap: 8px 12px; }
+  .kds-top h1 { font-size: 17px; }
+  .kds-top .grow { display: none; }
+  .kds-top div.tabs { order: 5; flex-basis: 100%; }
+  .kds-clock { font-size: 18px; margin-left: auto; }
+  .kds-body { display: block; }
+  .kds-board { overflow: visible; grid-template-columns: 1fr; padding: 14px; gap: 12px; }
+  .kds-ready { overflow: visible; border-left: 0; border-top: 1px solid #CFEBDB; padding: 14px 14px 24px; }
   .kds-top img { display: none; }
+  .tk .h b { font-size: 17px; }
+  .tk li { font-size: 14.5px; }
 }

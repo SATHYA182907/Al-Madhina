@@ -32,8 +32,8 @@ export default function Expenses() {
       </form>
       <div className="card tscroll">
         {!list ? <Spinner /> : !list.length ? <div className="empty">No expenses on this day</div> :
-          <table className="t"><thead><tr><th>Category</th><th>Note</th><th>Added by</th><th className="r">Amount</th><th /></tr></thead>
-            <tbody>{list.map(x => <tr key={x.id}><td>{x.category}</td><td>{x.note}</td><td>{x.added_by}</td><td className="r"><b>{rs(x.amount)}</b></td>
+          <table className="t"><thead><tr><th>Category</th><th>Note</th><th className="hide-s">Added by</th><th className="r">Amount</th><th /></tr></thead>
+            <tbody>{list.map(x => <tr key={x.id}><td>{x.category}</td><td>{x.note}</td><td className="hide-s">{x.added_by}</td><td className="r"><b>{rs(x.amount)}</b></td>
               <td className="r">{can('void') && <button className="btn sm ghost danger" onClick={() => run(async () => { await del(`/expenses/${x.id}`); reload(); })} aria-label="Delete"><Icon name="trash" /></button>}</td></tr>)}</tbody></table>}
       </div>
     </div>
