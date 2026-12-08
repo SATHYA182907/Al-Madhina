@@ -1,0 +1,31 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "if [ -d client ]; then npm install && npm --prefix client install; else npm --prefix .. install && npm install; fi",
+  "buildCommand": "if [ -d client ]; then npm run build; else npm run build && mkdir -p client && rm -rf client/dist && cp -r dist client/dist; fi",
+  "outputDirectory": "client/dist",
+  "regions": [
+    "hnd1"
+  ],
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "/api"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/backup",
+      "schedule": "30 21 * * *"
+    }
+  ]
+}

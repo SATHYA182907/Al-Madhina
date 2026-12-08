@@ -36,7 +36,7 @@ Also make up one more value:
 In your Vercel project (the one at `al-madina-….vercel.app`):
 
 1. **Settings → Build and Deployment**
-   - **Root Directory:** leave **empty** (the repository root, not `client`).
+   - **Root Directory:** **empty** (the repository root) is best, but `client` also works.
    - **Framework Preset:** **Other**.
    - Leave the build, output and install commands **empty**. They come from `vercel.json` in the repository.
 2. **Settings → Environment Variables:** add the five values above (`DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`) for **Production** (and Preview if you use preview links).
